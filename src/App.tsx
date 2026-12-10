@@ -1,0 +1,312 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase, runScan } from './supabase'
+import type { Child, Item, ScanResult } from './supabase'
+
+const COLOURS = ['#ff4d6d', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#9b5de5', '#f15bb5']
+const EMOJIS = ['🚀', '🦄', '⚽', '🎨', '🦖', '🐼', '🌈', '🎸', '📚', '🦊']
+const PENDING = 'satchel_pending_scan'
+
+const fmtDay = (d: string) => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+const fmtTime = (d: string) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+const hasTime = (d: string) => d.includes('T') && !/T00:00(:00)?(\.000)?(Z|[+-]00:?00)?$/.test(d)
+const kindIcon = { event: '🎉', task: '📝', reminder: '⏰' }
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true) })
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+  if (!ready) return <div className="splash">🎒</div>
+  return session ? <Dashboard session={session} /> : <Landing />
+}
+
+/* ---------------- Landing ---------------- */
+function Landing() {
+  const [showAuth, setShowAuth] = useState<null | 'signup' | 'login'>(null)
+  return (
+    <div className="landing">
+      <FloatingStuff />
+      <nav className="nav">
+        <div className="logo">🎒 Satchel</div>
+        <div>
+          <button className="btn ghost" onClick={() => setShowAuth('login')}>Log in</button>
+          <button className="btn" onClick={() => setShowAuth('signup')}>Sign up free</button>
+        </div>
+      </nav>
+      <header className="hero">
+        <h1>From <span className="chaos">142 unread</span> school messages to <span className="calm">one calm calendar.</span></h1>
+        <p className="sub">Drop in a WhatsApp screenshot or school email. Satchel spots the party invites, homework, non-uniform days and Space Day, then puts them all in one place. 🚀</p>
+        <Demo onSignup={() => setShowAuth('signup')} />
+      </header>
+      <section className="steps">
+        <div className="step s1"><b>📱 Screenshot it</b><span>The class WhatsApp group at 9pm. We've all been there.</span></div>
+        <div className="step s2"><b>✨ We read it</b><span>Events, tasks and reminders pulled out, per child.</span></div>
+        <div className="step s3"><b>😌 Breathe out</b><span>One colourful calendar for every kid.</span></div>
+      </section>
+      <footer>Made with 💛 for parents who are one more "Reminder!!!" from a breakdown.</footer>
+      {showAuth && <AuthModal mode={showAuth} onClose={() => setShowAuth(null)} />}
+    </div>
+  )
+}
+
+function FloatingStuff() {
+  const items = ['📚', '🎈', '💌', '✏️', '🚀', '🪐', '🎒', '🧮', '🎂', '🖍️', '⭐', '📏']
+  return (
+    <div className="floaters" aria-hidden>
+      {items.map((e, i) => (
+        <span key={i} style={{ left: `${(i * 8.3 + 3) % 96}%`, animationDelay: `${-i * 1.7}s`, animationDuration: `${9 + (i % 5) * 2}s`, fontSize: `${28 + (i % 4) * 14}px` }}>{e}</span>
+      ))}
+    </div>
+  )
+}
+
+function Demo({ onSignup }: { onSignup: () => void }) {
+  const [file, setFile] = useState<File | null>(null)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [result, setResult] = useState<ScanResult | null>(null)
+  const [drag, setDrag] = useState(false)
+  const inp = useRef<HTMLInputElement>(null)
+
+  const go = async () => {
+    setBusy(true); setErr('')
+    try { setResult(await runScan({ file, text: text || undefined, children: [] })) }
+    catch (e) { setErr((e as Error).message) }
+    setBusy(false)
+  }
+  const save = () => { if (result) localStorage.setItem(PENDING, JSON.stringify(result)); onSignup() }
+
+  if (result) return (
+    <div className="card demo">
+      <h3>🎉 Sorted! {result.summary}</h3>
+      <ResultList result={result} />
+      <button className="btn big" onClick={save}>Save to my calendar – free</button>
+      <button className="link" onClick={() => { setResult(null); setFile(null); setText('') }}>Scan another</button>
+    </div>
+  )
+  return (
+    <div className="card demo">
+      <div className={`drop ${drag ? 'drag' : ''}`} onClick={() => inp.current?.click()}
+        onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+        onDrop={e => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) setFile(f) }}>
+        <input ref={inp} type="file" accept="image/*" hidden onChange={e => setFile(e.target.files?.[0] ?? null)} />
+        {file ? <>🖼️ <b>{file.name}</b></> : <>📸 <b>Drop a WhatsApp screenshot here</b><br /><small>or tap to choose one</small></>}
+      </div>
+      <textarea placeholder="…or paste an email / message here" value={text} onChange={e => setText(e.target.value)} rows={3} />
+      {err && <p className="err">{err}</p>}
+      <button className="btn big" disabled={busy || (!file && !text.trim())} onClick={go}>{busy ? 'Reading the chaos… 🧐' : 'Untangle it!'}</button>
+    </div>
+  )
+}
+
+function ResultList({ result, children = [] }: { result: ScanResult; children?: Child[] }) {
+  return (
+    <ul className="results">
+      {result.items.map((it, i) => {
+        const c = children.find(x => x.name.toLowerCase() === it.child_name?.toLowerCase())
+        return (
+          <li key={i} style={{ borderColor: c?.colour }}>
+            <span className="ico">{kindIcon[it.kind]}</span>
+            <div><b>{it.title}</b>{c && <em> {c.emoji} {c.name}</em>}
+              <small>{it.starts_at ? `${fmtDay(it.starts_at)}${hasTime(it.starts_at) ? ' · ' + fmtTime(it.starts_at) : ''}` : 'No date'}{it.location ? ` · 📍${it.location}` : ''}</small>
+            </div>
+          </li>
+        )
+      })}
+      {!result.items.length && <li>Nothing actionable found – lucky you! 🍀</li>}
+    </ul>
+  )
+}
+
+/* ---------------- Auth ---------------- */
+function AuthModal({ mode: initial, onClose }: { mode: 'signup' | 'login'; onClose: () => void }) {
+  const [mode, setMode] = useState(initial)
+  const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
+  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setMsg('')
+    const { data, error } = mode === 'signup'
+      ? await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: window.location.origin } })
+      : await supabase.auth.signInWithPassword({ email, password: pw })
+    if (error) setMsg(error.message)
+    else if (mode === 'signup' && !data.session) setMsg('📬 Check your email to confirm, then log in.')
+    setBusy(false)
+  }
+  return (
+    <div className="modal" onClick={onClose}>
+      <form className="card" onClick={e => e.stopPropagation()} onSubmit={submit}>
+        <h2>{mode === 'signup' ? 'Join Satchel 🎒' : 'Welcome back 👋'}</h2>
+        <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus />
+        <input type="password" placeholder="Password (6+ chars)" value={pw} onChange={e => setPw(e.target.value)} required minLength={6} />
+        {msg && <p className="err">{msg}</p>}
+        <button className="btn big" disabled={busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
+        <button type="button" className="link" onClick={() => setMode(mode === 'signup' ? 'login' : 'signup')}>
+          {mode === 'signup' ? 'Already have an account? Log in' : 'New here? Sign up'}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+/* ---------------- Dashboard ---------------- */
+function Dashboard({ session }: { session: Session }) {
+  const [tab, setTab] = useState<'calendar' | 'scan' | 'children'>('calendar')
+  const [children, setChildren] = useState<Child[]>([])
+  const [items, setItems] = useState<Item[]>([])
+  const [filter, setFilter] = useState<string>('all')
+
+  const load = useCallback(async () => {
+    const [c, i] = await Promise.all([
+      supabase.from('children').select('*').order('created_at'),
+      supabase.from('items').select('*').order('starts_at', { ascending: true, nullsFirst: false }),
+    ])
+    setChildren((c.data as Child[]) ?? []); setItems((i.data as Item[]) ?? [])
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const saveResult = useCallback(async (r: ScanResult, source: 'screenshot' | 'text') => {
+    const { data: scan } = await supabase.from('scans').insert({ source, summary: r.summary }).select().single()
+    const rows = r.items.map(it => ({
+      scan_id: scan?.id, kind: it.kind, title: it.title, description: it.description || null, location: it.location || null,
+      starts_at: it.starts_at ? new Date(it.starts_at).toISOString() : null,
+      ends_at: it.ends_at ? new Date(it.ends_at).toISOString() : null,
+      all_day: !!it.all_day || (!!it.starts_at && !hasTime(it.starts_at)),
+      child_id: children.find(c => c.name.toLowerCase() === it.child_name?.toLowerCase())?.id ?? null,
+    }))
+    if (rows.length) await supabase.from('items').insert(rows)
+    await load()
+  }, [children, load])
+
+  // save a scan made on the landing page before sign-up
+  useEffect(() => {
+    const p = localStorage.getItem(PENDING)
+    if (p) { localStorage.removeItem(PENDING); saveResult(JSON.parse(p), 'screenshot') }
+  }, []) // eslint-disable-line
+
+  const shown = items.filter(i => filter === 'all' || i.child_id === filter)
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="logo">🎒 Satchel</div>
+        <nav>
+          {(['calendar', 'scan', 'children'] as const).map(t => (
+            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{{ calendar: '📅 Calendar', scan: '📸 Scan', children: '👧 Kids' }[t]}</button>
+          ))}
+        </nav>
+        <button className="link" onClick={() => supabase.auth.signOut()}>Log out</button>
+      </header>
+      <main>
+        {tab === 'calendar' && <CalendarView items={shown} children={children} filter={filter} setFilter={setFilter} reload={load} />}
+        {tab === 'scan' && <ScanView children={children} onSave={async (r, s) => { await saveResult(r, s); setTab('calendar') }} />}
+        {tab === 'children' && <ChildrenView children={children} reload={load} userId={session.user.id} />}
+      </main>
+    </div>
+  )
+}
+
+function CalendarView({ items, children, filter, setFilter, reload }: { items: Item[]; children: Child[]; filter: string; setFilter: (s: string) => void; reload: () => void }) {
+  const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d })
+  const y = month.getFullYear(), m = month.getMonth()
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7
+  const days = new Date(y, m + 1, 0).getDate()
+  const cells = Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, i) => i - offset + 1)
+  const byDay = (d: number) => items.filter(i => { if (!i.starts_at) return false; const x = new Date(i.starts_at); return x.getFullYear() === y && x.getMonth() === m && x.getDate() === d })
+  const col = (i: Item) => children.find(c => c.id === i.child_id)?.colour ?? '#4361ee'
+  const now = new Date(); now.setHours(0, 0, 0, 0)
+  const upcoming = items.filter(i => i.starts_at && new Date(i.starts_at) >= now && !i.done).slice(0, 12)
+  const undated = items.filter(i => !i.starts_at && !i.done)
+  const toggle = async (i: Item) => { await supabase.from('items').update({ done: !i.done }).eq('id', i.id); reload() }
+  const del = async (i: Item) => { await supabase.from('items').delete().eq('id', i.id); reload() }
+
+  return (
+    <div className="cal">
+      <div className="filters">
+        <button className={filter === 'all' ? 'chip on' : 'chip'} onClick={() => setFilter('all')}>Everyone</button>
+        {children.map(c => <button key={c.id} className={filter === c.id ? 'chip on' : 'chip'} style={{ '--c': c.colour } as React.CSSProperties} onClick={() => setFilter(c.id)}>{c.emoji} {c.name}</button>)}
+      </div>
+      <div className="monthbar">
+        <button onClick={() => setMonth(new Date(y, m - 1, 1))}>‹</button>
+        <h2>{month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2>
+        <button onClick={() => setMonth(new Date(y, m + 1, 1))}>›</button>
+      </div>
+      <div className="grid">
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="dow">{d}</div>)}
+        {cells.map((d, i) => (
+          <div key={i} className={`cell ${d < 1 || d > days ? 'out' : ''} ${d === new Date().getDate() && m === new Date().getMonth() && y === new Date().getFullYear() ? 'today' : ''}`}>
+            {d >= 1 && d <= days && <><span className="dn">{d}</span>
+              {byDay(d).map(it => <div key={it.id} className={`pill ${it.done ? 'done' : ''}`} style={{ background: col(it) }} title={it.title}>{kindIcon[it.kind]} {it.title}</div>)}</>}
+          </div>
+        ))}
+      </div>
+      <h3>Coming up</h3>
+      <ul className="agenda">
+        {upcoming.map(i => <Row key={i.id} i={i} c={children.find(c => c.id === i.child_id)} toggle={toggle} del={del} />)}
+        {!upcoming.length && <li className="empty">Nothing coming up. Scan something! 📸</li>}
+      </ul>
+      {!!undated.length && <><h3>No date yet</h3><ul className="agenda">{undated.map(i => <Row key={i.id} i={i} c={children.find(c => c.id === i.child_id)} toggle={toggle} del={del} />)}</ul></>}
+    </div>
+  )
+}
+
+function Row({ i, c, toggle, del }: { i: Item; c?: Child; toggle: (i: Item) => void; del: (i: Item) => void }) {
+  return (
+    <li style={{ borderLeftColor: c?.colour ?? '#4361ee' }}>
+      <input type="checkbox" checked={i.done} onChange={() => toggle(i)} />
+      <div className={i.done ? 'done' : ''}><b>{kindIcon[i.kind]} {i.title}</b>{c && <em> {c.emoji} {c.name}</em>}
+        <small>{i.starts_at ? `${fmtDay(i.starts_at)}${!i.all_day ? ' · ' + fmtTime(i.starts_at) : ''}` : ''}{i.location ? ` · 📍${i.location}` : ''}</small></div>
+      <button className="link" onClick={() => del(i)} aria-label="Delete">🗑️</button>
+    </li>
+  )
+}
+
+function ScanView({ children, onSave }: { children: Child[]; onSave: (r: ScanResult, s: 'screenshot' | 'text') => Promise<void> }) {
+  const [file, setFile] = useState<File | null>(null); const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [res, setRes] = useState<ScanResult | null>(null)
+  const go = async () => {
+    setBusy(true); setErr('')
+    try { setRes(await runScan({ file, text: text || undefined, children: children.map(c => c.name) })) } catch (e) { setErr((e as Error).message) }
+    setBusy(false)
+  }
+  return (
+    <div className="card scanview">
+      <h2>📸 Scan the chaos</h2>
+      <label className="drop"><input type="file" accept="image/*" hidden onChange={e => setFile(e.target.files?.[0] ?? null)} />{file ? <>🖼️ <b>{file.name}</b></> : <>Choose a WhatsApp screenshot</>}</label>
+      <textarea rows={5} placeholder="…or paste / forward an email or message here" value={text} onChange={e => setText(e.target.value)} />
+      {err && <p className="err">{err}</p>}
+      {!res && <button className="btn big" disabled={busy || (!file && !text.trim())} onClick={go}>{busy ? 'Reading… 🧐' : 'Untangle it!'}</button>}
+      {res && <><p><b>{res.summary}</b></p><ResultList result={res} children={children} />
+        <button className="btn big" onClick={() => onSave(res, file ? 'screenshot' : 'text')}>Add all to calendar ✅</button></>}
+    </div>
+  )
+}
+
+function ChildrenView({ children, reload, userId }: { children: Child[]; reload: () => void; userId: string }) {
+  const [name, setName] = useState(''); const [school, setSchool] = useState(''); const [cls, setCls] = useState('')
+  const [colour, setColour] = useState(COLOURS[0]); const [emoji, setEmoji] = useState(EMOJIS[0])
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await supabase.from('children').insert({ user_id: userId, name: name.trim(), school: school || null, class_name: cls || null, colour, emoji })
+    setName(''); setSchool(''); setCls(''); reload()
+  }
+  const del = async (c: Child) => { if (confirm(`Remove ${c.name}? Their events stay but are unassigned.`)) { await supabase.from('children').delete().eq('id', c.id); reload() } }
+  return (
+    <div className="card kids">
+      <h2>👧👦 Your children</h2>
+      <ul className="agenda">{children.map(c => <li key={c.id} style={{ borderLeftColor: c.colour }}><span className="ico">{c.emoji}</span><div><b>{c.name}</b><small>{[c.school, c.class_name].filter(Boolean).join(' · ')}</small></div><button className="link" onClick={() => del(c)}>🗑️</button></li>)}
+        {!children.length && <li className="empty">Add your first child so events get colour-coded.</li>}</ul>
+      <form onSubmit={add}>
+        <input placeholder="Name" value={name} onChange={e => setName(e.target.value)} required />
+        <input placeholder="School (optional)" value={school} onChange={e => setSchool(e.target.value)} />
+        <input placeholder="Class / year (optional)" value={cls} onChange={e => setCls(e.target.value)} />
+        <div className="swatches">{COLOURS.map(c => <button type="button" key={c} className={c === colour ? 'on' : ''} style={{ background: c }} onClick={() => setColour(c)} aria-label={c} />)}</div>
+        <div className="swatches">{EMOJIS.map(e => <button type="button" key={e} className={e === emoji ? 'on' : ''} onClick={() => setEmoji(e)}>{e}</button>)}</div>
+        <button className="btn big">Add child</button>
+      </form>
+    </div>
+  )
+}
