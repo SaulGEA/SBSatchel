@@ -240,3 +240,39 @@ body{background:#fff8e7;background-image:radial-gradient(#ffe9a8 2px,transparent
 .kidchip{color:#fff;font-weight:800;border:3px solid var(--ink);border-radius:99px;padding:6px 16px}
 .logout{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--ink);margin-top:4px}
 @media(max-width:600px){.profile{flex-direction:column;text-align:center}.welcome h2{font-size:1.5rem}.welcome-ico{display:none}}
+
+/* ===== BIGGER CALENDAR ===== */
+main.wide{max-width:1380px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.toolbar .filters{flex:1;margin:0}
+.seg{display:flex;border:3px solid var(--ink);border-radius:99px;overflow:hidden;box-shadow:0 3px 0 var(--ink);background:#fff}
+.seg button{font:inherit;font-weight:800;border:0;background:none;padding:6px 18px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.btn.sm{padding:7px 16px;margin:0;box-shadow:0 3px 0 var(--ink)}
+.monthbar{justify-content:flex-start;gap:12px;margin:12px 0}
+.monthbar h2{font-size:2.2rem;flex:1}
+.monthbar button{width:46px;height:46px;font-size:1.6rem;line-height:1;box-shadow:0 3px 0 var(--ink)}
+.monthbar .todaybtn{width:auto;padding:0 18px;font-size:1rem;font-weight:800;background:var(--yellow)}
+.cal-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.cal .grid{gap:6px}
+.cal .dow{font-family:'Baloo 2';font-weight:800;font-size:1.05rem;opacity:.7}
+.cal .cell{min-height:138px;padding:6px;border:3px solid #eadfb0;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden;transition:transform .1s,box-shadow .1s}
+.cal .grid.week .cell{min-height:420px}
+.cal .cell:hover{transform:translateY(-2px);box-shadow:0 4px 0 rgba(36,27,75,.18)}
+.cal .cell.out{background:rgba(255,255,255,.45);border-color:transparent;opacity:.7}
+.cal .cell.wkend{background:#fff6dc}
+.cal .cell.today{border-color:var(--pink);box-shadow:none}
+.cal .cell.sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--yellow)}
+.cal .dn{font-family:'Baloo 2';font-weight:800;font-size:1.05rem;width:30px;height:30px;display:grid;place-items:center;border-radius:50%}
+.cal .cell.today .dn{background:var(--pink);color:#fff}
+.cal .pill{display:block;width:100%;text-align:left;border:0;font:inherit;font-weight:700;font-size:.8rem;line-height:1.2;color:#fff;border-radius:9px;padding:4px 7px;margin:0;cursor:pointer;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cal .grid.week .pill{font-size:.9rem;-webkit-line-clamp:6;padding:7px 9px}
+.cal .pill b{background:rgba(0,0,0,.22);border-radius:6px;padding:0 5px;margin-right:3px;font-size:.72rem}
+.cal .pill.done{opacity:.45;text-decoration:line-through}
+.cal .more{font:inherit;font-weight:800;font-size:.78rem;background:none;border:0;color:var(--blue);text-align:left;cursor:pointer;padding:2px 4px}
+.daypanel{position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto;padding:18px}
+.daypanel h3{margin:0 0 8px;font-size:1.5rem}
+.daypanel h3 small{font-family:'Nunito';font-size:.9rem;opacity:.6;font-weight:700;margin-left:4px}
+.daypanel .sub-h{margin-top:18px;font-size:1.1rem}
+@media(max-width:1000px){.cal-layout{grid-template-columns:1fr}.daypanel{position:static;max-height:none}}
+@media(max-width:700px){.cal .cell{min-height:64px;padding:3px}.cal .pill{font-size:0;height:8px;padding:0;border-radius:99px;display:block}.cal .pill b{display:none}.cal .more{font-size:.65rem}.cal .grid.week .cell{min-height:80px}.monthbar h2{font-size:1.4rem}}

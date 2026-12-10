@@ -317,7 +317,7 @@ function Dashboard({ session }: { session: Session }) {
           ))}
         </nav>
       </header>
-      <main>
+      <main className={tab === 'calendar' ? 'wide' : ''}>
         {tab === 'calendar' && <CalendarView items={shown} children={children} filter={filter} setFilter={setFilter} reload={load} />}
         {tab === 'scan' && <ScanView children={children} onSave={async (r, s) => { await saveResult(r, s); setTab('calendar') }} />}
         {tab === 'children' && <ChildrenView children={children} reload={load} userId={session.user.id} />}
@@ -329,20 +329,52 @@ function Dashboard({ session }: { session: Session }) {
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
 
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString()
+const mondayOf = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
+const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
+const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
+
 function CalendarView({ items, children, filter, setFilter, reload }: { items: Item[]; children: Child[]; filter: string; setFilter: (s: string) => void; reload: () => void }) {
-  const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d })
-  const y = month.getFullYear(), m = month.getMonth()
-  const offset = (new Date(y, m, 1).getDay() + 6) % 7
-  const days = new Date(y, m + 1, 0).getDate()
-  const cells = Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, i) => i - offset + 1)
-  const byDay = (d: number) => items.filter(i => { if (!i.starts_at) return false; const x = new Date(i.starts_at); return x.getFullYear() === y && x.getMonth() === m && x.getDate() === d })
-  const col = (i: Item) => children.find(c => c.id === i.child_id)?.colour ?? '#4361ee'
-  const now = new Date(); now.setHours(0, 0, 0, 0)
-  const upcoming = items.filter(i => i.starts_at && new Date(i.starts_at) >= now && !i.done).slice(0, 12)
+  const [view, setView] = useState<'month' | 'week'>('month')
+  const [cursor, setCursor] = useState(startOfToday)
+  const [selected, setSelected] = useState(startOfToday)
+  const today = startOfToday()
+  const kid = (i: Item) => children.find(c => c.id === i.child_id)
+  const col = (i: Item) => kid(i)?.colour ?? '#4361ee'
+  const forDay = (d: Date) => items
+    .filter(i => i.starts_at && sameDay(new Date(i.starts_at), d))
+    .sort((a, b) => (a.all_day === b.all_day ? new Date(a.starts_at!).getTime() - new Date(b.starts_at!).getTime() : a.all_day ? -1 : 1))
+
+  let days: Date[]
+  if (view === 'month') {
+    const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1)
+    const start = mondayOf(first)
+    const total = Math.ceil(((first.getDay() + 6) % 7 + new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate()) / 7) * 7
+    days = Array.from({ length: total }, (_, i) => addDays(start, i))
+  } else {
+    const start = mondayOf(cursor)
+    days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
+  }
+  const title = view === 'month'
+    ? cursor.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    : `${days[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+  const step = (n: number) => setCursor(c => view === 'month' ? new Date(c.getFullYear(), c.getMonth() + n, 1) : addDays(c, n * 7))
+  const goToday = () => { setCursor(startOfToday()); setSelected(startOfToday()) }
+
+  const upcoming = items.filter(i => i.starts_at && new Date(i.starts_at) >= today && !i.done)
   const undated = items.filter(i => !i.starts_at && !i.done)
   const todo = upcoming.filter(i => i.kind === 'task').length
   const toggle = async (i: Item) => { await supabase.from('items').update({ done: !i.done }).eq('id', i.id); reload() }
   const del = async (i: Item) => { await supabase.from('items').delete().eq('id', i.id); reload() }
+  const maxPills = view === 'month' ? 3 : 99
+
+  const pill = (it: Item, d: Date) => (
+    <button key={it.id} className={`pill ${it.done ? 'done' : ''}`} style={{ background: col(it) }} title={it.title}
+      onClick={e => { e.stopPropagation(); setSelected(d) }}>
+      {!it.all_day && <b>{fmtTime(it.starts_at!).replace(/^0/, '')}</b>} {it.title}
+    </button>
+  )
+  const dayItems = forDay(selected)
 
   return (
     <div className="cal">
@@ -350,31 +382,47 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
         <div><h2>{greeting()} 👋</h2><p>{upcoming.length ? <><b>{upcoming.length}</b> thing{upcoming.length === 1 ? '' : 's'} coming up{todo ? <> · <b>{todo}</b> to do</> : null}</> : 'All clear. Scan a chat to fill the week.'}</p></div>
         <span className="welcome-ico">🎒</span>
       </div>
-      <div className="filters">
-        <button className={filter === 'all' ? 'chip on' : 'chip'} onClick={() => setFilter('all')}>Everyone</button>
-        {children.map(c => <button key={c.id} className={filter === c.id ? 'chip on' : 'chip'} style={{ '--c': c.colour } as React.CSSProperties} onClick={() => setFilter(c.id)}>{c.emoji} {c.name}</button>)}
+      <div className="toolbar">
+        <div className="filters">
+          <button className={filter === 'all' ? 'chip on' : 'chip'} onClick={() => setFilter('all')}>Everyone</button>
+          {children.map(c => <button key={c.id} className={filter === c.id ? 'chip on' : 'chip'} style={{ '--c': c.colour } as React.CSSProperties} onClick={() => setFilter(c.id)}>{c.emoji} {c.name}</button>)}
+        </div>
+        <div className="seg">
+          <button className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>Month</button>
+          <button className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Week</button>
+        </div>
+        <button className="btn alt sm" onClick={() => downloadIcs(itemsToExtracted(items))}>📆 Export</button>
       </div>
-      <div className="actions"><button className="btn alt" onClick={() => downloadIcs(itemsToExtracted(items))}>📆 Export to Google / Apple Calendar</button></div>
       <div className="monthbar">
-        <button onClick={() => setMonth(new Date(y, m - 1, 1))}>‹</button>
-        <h2>{month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2>
-        <button onClick={() => setMonth(new Date(y, m + 1, 1))}>›</button>
+        <button onClick={() => step(-1)} aria-label="Previous">‹</button>
+        <h2>{title}</h2>
+        <button onClick={() => step(1)} aria-label="Next">›</button>
+        <button className="todaybtn" onClick={goToday}>Today</button>
       </div>
-      <div className="grid">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="dow">{d}</div>)}
-        {cells.map((d, i) => (
-          <div key={i} className={`cell ${d < 1 || d > days ? 'out' : ''} ${d === new Date().getDate() && m === new Date().getMonth() && y === new Date().getFullYear() ? 'today' : ''}`}>
-            {d >= 1 && d <= days && <><span className="dn">{d}</span>
-              {byDay(d).map(it => <div key={it.id} className={`pill ${it.done ? 'done' : ''}`} style={{ background: col(it) }} title={it.title}>{kindIcon[it.kind]} {it.title}</div>)}</>}
-          </div>
-        ))}
+      <div className="cal-layout">
+        <div className={`grid ${view}`}>
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="dow">{d}</div>)}
+          {days.map(d => {
+            const evs = forDay(d)
+            const out = view === 'month' && d.getMonth() !== cursor.getMonth()
+            return (
+              <div key={d.toISOString()} className={`cell ${out ? 'out' : ''} ${sameDay(d, today) ? 'today' : ''} ${sameDay(d, selected) ? 'sel' : ''} ${d.getDay() % 6 === 0 ? 'wkend' : ''}`} onClick={() => setSelected(d)}>
+                <span className="dn">{d.getDate()}</span>
+                {evs.slice(0, maxPills).map(it => pill(it, d))}
+                {evs.length > maxPills && <button className="more" onClick={e => { e.stopPropagation(); setSelected(d) }}>+{evs.length - maxPills} more</button>}
+              </div>
+            )
+          })}
+        </div>
+        <aside className="daypanel card">
+          <h3>{sameDay(selected, today) ? 'Today' : selected.toLocaleDateString('en-GB', { weekday: 'long' })} <small>{selected.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</small></h3>
+          <ul className="agenda">
+            {dayItems.map(i => <Row key={i.id} i={i} c={kid(i)} toggle={toggle} del={del} />)}
+            {!dayItems.length && <li className="empty">Nothing on. Enjoy! 🎈</li>}
+          </ul>
+          {!!undated.length && <><h3 className="sub-h">No date yet</h3><ul className="agenda">{undated.map(i => <Row key={i.id} i={i} c={kid(i)} toggle={toggle} del={del} />)}</ul></>}
+        </aside>
       </div>
-      <h3>Coming up</h3>
-      <ul className="agenda">
-        {upcoming.map(i => <Row key={i.id} i={i} c={children.find(c => c.id === i.child_id)} toggle={toggle} del={del} />)}
-        {!upcoming.length && <li className="empty">Nothing coming up. Scan something! 📸</li>}
-      </ul>
-      {!!undated.length && <><h3>No date yet</h3><ul className="agenda">{undated.map(i => <Row key={i.id} i={i} c={children.find(c => c.id === i.child_id)} toggle={toggle} del={del} />)}</ul></>}
     </div>
   )
 }
