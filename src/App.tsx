@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, runScan } from './supabase'
+import { confetti, downloadIcs, itemsToExtracted, sampleResult, whatsappLink } from './extras'
 import type { Child, Item, ScanResult, Extracted } from './supabase'
 
 const COLOURS = ['#ff4d6d', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#9b5de5', '#f15bb5']
@@ -25,11 +26,14 @@ export default function App() {
 }
 
 /* ---------------- Landing ---------------- */
+const TICKER = ['📢 REMINDER!!!', '👕 Is it non-uniform tomorrow??', '💷 £1 for the PTA pls', '🚀 SPACE DAY!', '🎈 RSVP by Friday!!', '📚 Homework due Wednesday', '🥜 NO NUTS PLEASE', '🧁 Bakes in by 8:45', '📝 Trip form + £14', '🎄 Jumper day?? Which day??']
+
 function Landing() {
   const [showAuth, setShowAuth] = useState<null | 'signup' | 'login'>(null)
   return (
     <div className="landing">
       <FloatingStuff />
+      <div className="ticker" aria-hidden><div>{[...TICKER, ...TICKER, ...TICKER].map((t, i) => <span key={i}>{t}</span>)}</div></div>
       <nav className="nav">
         <div className="logo">🎒 Satchel</div>
         <div>
@@ -38,14 +42,40 @@ function Landing() {
         </div>
       </nav>
       <header className="hero">
+        <span className="badge b1">99+</span><span className="badge b2">@everyone</span><span className="badge b3">📌 Pinned: SPACE DAY!!</span>
+        <div className="free">FREE!<small>no card</small></div>
         <h1>From <span className="chaos">142 unread</span> school messages to <span className="calm">one calm calendar.</span></h1>
-        <p className="sub">Drop in a WhatsApp screenshot or school email. Satchel spots the party invites, homework, non-uniform days and Space Day, then puts them all in one place. 🚀</p>
+        <p className="sub">Screenshot the class WhatsApp. Satchel finds the <b>party invites</b>, <b>homework</b>, <b>non-uniform days</b> and <b>Space Day</b> and puts them all in one place. 🚀</p>
         <Demo onSignup={() => setShowAuth('signup')} />
+        <Counter />
       </header>
+      <section className="ba">
+        <h2>Before Satchel… <span>and after 😌</span></h2>
+        <div className="ba-grid">
+          <div className="phone chaos-phone">
+            <div className="ph-head">Year 3 Oak Class 🍂 <em>142 unread</em></div>
+            <div className="bub b-a"><b>Becky</b>REMINDER!!! Space Day NEXT FRIDAY 🚀</div>
+            <div className="bub b-b"><b>Sam</b>is it non-uniform?? 😅</div>
+            <div className="bub b-a"><b>Hannah</b>RSVP for Ella's party by Fri 🎈🎈</div>
+            <div className="bub b-c"><b>Priya</b>wait which Monday?? 😭</div>
+            <div className="bub b-b"><b>Mrs O</b>trip form + £14 by Mon!!</div>
+            <div className="bub b-c"><b>Becky</b>NO NUTS. also jumper day. also cake sale 🧁</div>
+            <span className="badge b4">99+</span>
+          </div>
+          <div className="arrow">➜</div>
+          <div className="phone calm-phone">
+            <div className="ph-head">Satchel 🎒 <em>All sorted</em></div>
+            {[['Mon 14', '📝 Trip form + £14', '#ff4d6d'], ['Wed 16', '🎄 Jumper day', '#2ec4b6'], ['Thu 17', '🧁 Cake sale 3:15', '#ff9f1c'], ['Fri 18', '🚀 SPACE DAY', '#4361ee'], ['Sat 19', "🎈 Ella's party", '#9b5de5']].map(([d, t, c]) => (
+              <div className="mini" key={t} style={{ background: c }}><b>{d}</b>{t}</div>
+            ))}
+            <div className="relax">😌 Breathe out.</div>
+          </div>
+        </div>
+      </section>
       <section className="steps">
         <div className="step s1"><b>📱 Screenshot it</b><span>The class WhatsApp group at 9pm. We've all been there.</span></div>
         <div className="step s2"><b>✨ We read it</b><span>Events, tasks and reminders pulled out, per child.</span></div>
-        <div className="step s3"><b>😌 Breathe out</b><span>One colourful calendar for every kid.</span></div>
+        <div className="step s3"><b>📆 Calendar it</b><span>Colourful calendar for every kid. Export to Google or Apple in one tap.</span></div>
       </section>
       <footer>Made with 💛 for parents who are one more "Reminder!!!" from a breakdown.</footer>
       {showAuth && <AuthModal mode={showAuth} onClose={() => setShowAuth(null)} />}
@@ -54,14 +84,29 @@ function Landing() {
 }
 
 function FloatingStuff() {
-  const items = ['📚', '🎈', '💌', '✏️', '🚀', '🪐', '🎒', '🧮', '🎂', '🖍️', '⭐', '📏']
+  const items = ['📚', '🎈', '💌', '✏️', '🚀', '🪐', '🎒', '🧮', '🎂', '🖍️', '⭐', '📏', '🛸', '🎉', '🍎', '🔬', '🌈', '📓']
   return (
     <div className="floaters" aria-hidden>
       {items.map((e, i) => (
-        <span key={i} style={{ left: `${(i * 8.3 + 3) % 96}%`, animationDelay: `${-i * 1.7}s`, animationDuration: `${9 + (i % 5) * 2}s`, fontSize: `${28 + (i % 4) * 14}px` }}>{e}</span>
+        <span key={i} style={{ left: `${(i * 5.7 + 2) % 96}%`, animationDelay: `${-i * 1.3}s`, animationDuration: `${8 + (i % 5) * 2}s`, fontSize: `${30 + (i % 4) * 16}px` }}>{e}</span>
       ))}
     </div>
   )
+}
+
+function Counter() {
+  const [c, setC] = useState<{ scans: number; items: number } | null>(null)
+  const [n, setN] = useState(0)
+  useEffect(() => { supabase.from('scan_counter').select('scans,items').single().then(({ data }) => { if (data) setC(data as { scans: number; items: number }) }) }, [])
+  useEffect(() => {
+    if (!c) return
+    const t0 = performance.now(); let raf = 0
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / 1400); setN(Math.round(c.items * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick) }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [c])
+  if (!c || c.scans < 1) return null
+  return <div className="counter">🎉 <b>{n.toLocaleString('en-GB')}</b> school things untangled in <b>{c.scans.toLocaleString('en-GB')}</b> {c.scans === 1 ? 'scan' : 'scans'} so far</div>
 }
 
 const LOADING_LINES = [
@@ -77,12 +122,12 @@ const LOADING_LINES = [
   ['☕', 'Nearly there. Go put the kettle on.'],
 ]
 
-function Loader() {
+function Loader({ fast }: { fast?: boolean }) {
   const [t, setT] = useState(0)
   useEffect(() => { const id = setInterval(() => setT(x => x + 1), 200); return () => clearInterval(id) }, [])
   const secs = t / 5
-  const pct = 94 * (1 - Math.exp(-secs / 9))
-  const [emoji, line] = LOADING_LINES[Math.floor(secs / 2.2) % LOADING_LINES.length]
+  const pct = fast ? Math.min(98, secs * 28) : 94 * (1 - Math.exp(-secs / 9))
+  const [emoji, line] = LOADING_LINES[Math.floor(secs / (fast ? 0.9 : 2.2)) % LOADING_LINES.length]
   return (
     <div className="loader" role="status" aria-live="polite">
       <div className="loader-emoji" key={emoji}>{emoji}</div>
@@ -96,20 +141,34 @@ function Loader() {
 const byDate = (a: Extracted, b: Extracted) =>
   (a.starts_at ? new Date(a.starts_at).getTime() : Infinity) - (b.starts_at ? new Date(b.starts_at).getTime() : Infinity)
 
+function ResultActions({ items }: { items: Extracted[] }) {
+  const dated = items.filter(i => i.starts_at).length
+  return (
+    <div className="actions">
+      <button className="btn alt" disabled={!dated} onClick={() => downloadIcs(items)}>📆 Add to Google / Apple Calendar</button>
+      <a className="btn alt2" href={whatsappLink(items)} target="_blank" rel="noreferrer">💬 Send to my partner</a>
+    </div>
+  )
+}
+
 function Demo({ onSignup }: { onSignup: () => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<false | 'ai' | 'sample'>(false)
   const [err, setErr] = useState('')
   const [result, setResult] = useState<ScanResult | null>(null)
   const [drag, setDrag] = useState(false)
   const inp = useRef<HTMLInputElement>(null)
 
   const go = async () => {
-    setBusy(true); setErr('')
-    try { setResult(await runScan({ file, text: text || undefined, children: [] })) }
+    setBusy('ai'); setErr('')
+    try { setResult(await runScan({ file, text: text || undefined, children: [] })); confetti() }
     catch (e) { setErr((e as Error).message) }
     setBusy(false)
+  }
+  const sample = () => {
+    setBusy('sample'); setErr('')
+    setTimeout(() => { setResult(sampleResult()); setBusy(false); confetti() }, 3600)
   }
   const save = () => { if (result) localStorage.setItem(PENDING, JSON.stringify(result)); onSignup() }
 
@@ -117,6 +176,7 @@ function Demo({ onSignup }: { onSignup: () => void }) {
     <div className="card demo wide">
       <div className="found"><span className="count">{result.items.length}</span><div><h3>things untangled! 🎉</h3><p>{result.summary}</p></div></div>
       <ResultList result={result} />
+      <ResultActions items={result.items} />
       <div className="cta"><button className="btn big" onClick={save}>Save to my calendar – free</button>
       <button className="link" onClick={() => { setResult(null); setFile(null); setText('') }}>Scan another</button></div>
     </div>
@@ -126,12 +186,16 @@ function Demo({ onSignup }: { onSignup: () => void }) {
       <div className={`drop ${drag ? 'drag' : ''}`} onClick={() => inp.current?.click()}
         onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
         onDrop={e => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) setFile(f) }}>
-        <input ref={inp} type="file" accept="image/*" hidden onChange={e => setFile(e.target.files?.[0] ?? null)} />
-        {file ? <>🖼️ <b>{file.name}</b></> : <>📸 <b>Drop a WhatsApp screenshot here</b><br /><small>or tap to choose one</small></>}
+        <input ref={inp} type="file" accept="image/*" hidden onClick={e => e.stopPropagation()} onChange={e => setFile(e.target.files?.[0] ?? null)} />
+        {file ? <>🖼️ <b>{file.name}</b></> : <><span className="drop-ico">📸</span><br /><b>Drop a WhatsApp screenshot here</b><br /><small>or tap to choose one</small></>}
       </div>
       <textarea placeholder="…or paste an email / message here" value={text} onChange={e => setText(e.target.value)} rows={3} />
       {err && <p className="err">{err}</p>}
-      {busy ? <Loader /> : <button className="btn big" disabled={!file && !text.trim()} onClick={go}>Untangle it!</button>}
+      {busy ? <Loader fast={busy === 'sample'} /> : <>
+        <button className="btn big" disabled={!file && !text.trim()} onClick={go}>Untangle it!</button>
+        <button className="btn big sample" onClick={sample}>✨ No screenshot? Try a sample chat</button>
+      </>}
+      <p className="privacy">🔒 Your screenshot is read by AI and <b>never saved</b> by Satchel.</p>
     </div>
   )
 }
@@ -261,6 +325,7 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
         <button className={filter === 'all' ? 'chip on' : 'chip'} onClick={() => setFilter('all')}>Everyone</button>
         {children.map(c => <button key={c.id} className={filter === c.id ? 'chip on' : 'chip'} style={{ '--c': c.colour } as React.CSSProperties} onClick={() => setFilter(c.id)}>{c.emoji} {c.name}</button>)}
       </div>
+      <div className="actions"><button className="btn alt" onClick={() => downloadIcs(itemsToExtracted(items))}>📆 Export to Google / Apple Calendar</button></div>
       <div className="monthbar">
         <button onClick={() => setMonth(new Date(y, m - 1, 1))}>‹</button>
         <h2>{month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2>
@@ -301,7 +366,7 @@ function ScanView({ children, onSave }: { children: Child[]; onSave: (r: ScanRes
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [res, setRes] = useState<ScanResult | null>(null)
   const go = async () => {
     setBusy(true); setErr('')
-    try { setRes(await runScan({ file, text: text || undefined, children: children.map(c => c.name) })) } catch (e) { setErr((e as Error).message) }
+    try { setRes(await runScan({ file, text: text || undefined, children: children.map(c => c.name) })); confetti() } catch (e) { setErr((e as Error).message) }
     setBusy(false)
   }
   return (
@@ -312,6 +377,7 @@ function ScanView({ children, onSave }: { children: Child[]; onSave: (r: ScanRes
       {err && <p className="err">{err}</p>}
       {!res && (busy ? <Loader /> : <button className="btn big" disabled={!file && !text.trim()} onClick={go}>Untangle it!</button>)}
       {res && <><p><b>{res.summary}</b></p><ResultList result={res} children={children} />
+        <ResultActions items={res.items} />
         <button className="btn big" onClick={() => onSave(res, file ? 'screenshot' : 'text')}>Add all to calendar ✅</button></>}
     </div>
   )

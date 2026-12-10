@@ -98,3 +98,87 @@ h3{margin:22px 0 6px}
 .cta{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .cta .btn.big{flex:1;min-width:240px}
 @media(max-width:600px){.found{flex-direction:column;text-align:center}}
+
+/* ===== LOUDER ===== */
+body{background:#ffe9a8}
+.landing{background:linear-gradient(135deg,#ffe066 0%,#ff9ecb 35%,#9be7ff 70%,#b8f2a1 100%);background-size:300% 300%;animation:gradmove 14s ease-in-out infinite}
+@keyframes gradmove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.btn{display:inline-block;text-decoration:none;font-size:1rem;border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);transition:transform .12s}
+.btn:hover{transform:translateY(-3px) rotate(-1deg);box-shadow:0 8px 0 var(--ink)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.big{font-size:1.25rem;padding:16px;font-family:'Baloo 2';font-weight:800;letter-spacing:.3px}
+.btn.sample{background:var(--yellow);color:var(--ink);margin-top:12px}
+.btn.alt{background:var(--blue);color:#fff}
+.btn.alt2{background:#25d366;color:#fff}
+.btn.alt,.btn.alt2{margin:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.card{border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);border-radius:28px}
+.drop{border:4px dashed var(--purple);background:#f3e8ff}
+.drop-ico{font-size:3rem;display:inline-block;animation:wiggle 1.4s ease-in-out infinite}
+.privacy{text-align:center;margin:14px 0 0;font-size:.9rem;opacity:.8}
+.counter{display:inline-block;margin-top:26px;background:var(--ink);color:#fff;padding:10px 20px;border-radius:99px;font-weight:800;transform:rotate(-1.5deg);box-shadow:0 5px 0 rgba(36,27,75,.3)}
+.counter b{color:var(--yellow);font-size:1.15em}
+
+/* ticker */
+.ticker{position:relative;z-index:3;overflow:hidden;background:var(--ink);color:var(--yellow);border-bottom:4px solid #fff;white-space:nowrap;font-family:'Baloo 2';font-weight:800;font-size:1.05rem}
+.ticker div{display:inline-block;padding:8px 0;animation:marquee 38s linear infinite}
+.ticker span{margin:0 26px}
+@keyframes marquee{to{transform:translateX(-33.333%)}}
+
+/* hero */
+.hero{max-width:900px;padding-top:34px}
+.hero h1{font-size:clamp(2.6rem,8vw,5.2rem);line-height:.98;letter-spacing:-1px;text-shadow:3px 3px 0 rgba(255,255,255,.8)}
+.chaos{background:var(--pink);box-shadow:5px 5px 0 var(--ink);animation:shake 2.4s ease-in-out infinite}
+.calm{background:var(--teal);box-shadow:5px 5px 0 var(--ink)}
+@keyframes shake{0%,100%{transform:rotate(-2deg)}10%{transform:rotate(-4deg) translateX(-3px)}20%{transform:rotate(1deg) translateX(3px)}30%{transform:rotate(-3deg)}40%,90%{transform:rotate(-2deg)}}
+.sub{font-size:1.3rem;max-width:660px}
+.badge{position:absolute;z-index:3;background:#ff2d2d;color:#fff;border:3px solid #fff;border-radius:99px;padding:4px 12px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.25);animation:bob 1.1s ease-in-out infinite alternate}
+.b1{left:2%;top:18px;transform:rotate(-12deg);font-size:1.4rem}
+.b2{right:3%;top:90px;background:var(--blue);transform:rotate(9deg)}
+.b3{left:1%;top:455px;background:var(--purple);transform:rotate(-6deg);font-size:.9rem}
+.free{position:absolute;right:1%;top:-8px;z-index:3;background:var(--yellow);border:4px solid var(--ink);border-radius:50%;width:96px;height:96px;display:grid;place-content:center;font-family:'Baloo 2';font-weight:800;font-size:1.6rem;line-height:1;transform:rotate(14deg);box-shadow:4px 4px 0 var(--ink);animation:wiggle 2s ease-in-out infinite}
+.free small{font-size:.7rem;font-weight:700}
+@media(max-width:800px){.b2,.b3{display:none}.free{width:74px;height:74px;font-size:1.2rem}}
+
+/* before / after */
+.ba{position:relative;z-index:2;max-width:1000px;margin:0 auto;padding:20px 20px 40px;text-align:center}
+.ba h2{font-size:clamp(2rem,5vw,3rem);margin-bottom:24px;text-shadow:2px 2px 0 rgba(255,255,255,.8)}
+.ba h2 span{color:#fff;background:var(--teal);padding:0 .3em;border-radius:12px;display:inline-block;transform:rotate(1.5deg);text-shadow:none;box-shadow:4px 4px 0 var(--ink)}
+.ba-grid{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
+.arrow{font-size:3.5rem;font-weight:800;color:var(--ink);animation:nudge .8s ease-in-out infinite alternate}
+@keyframes nudge{to{transform:translateX(10px)}}
+.phone{position:relative;width:310px;text-align:left;border:5px solid var(--ink);border-radius:34px;padding:12px;box-shadow:8px 8px 0 var(--ink)}
+.chaos-phone{background:#0b141a;transform:rotate(-3deg)}
+.calm-phone{background:#fff;transform:rotate(2.5deg)}
+.ph-head{font-family:'Baloo 2';font-weight:800;padding:4px 6px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.chaos-phone .ph-head{color:#e9edef}
+.ph-head em{font-style:normal;font-size:.75rem;background:#ff2d2d;color:#fff;border-radius:99px;padding:2px 9px}
+.calm-phone .ph-head em{background:var(--teal)}
+.bub{background:#202c33;color:#e9edef;border-radius:12px;padding:6px 10px;margin:6px 0;font-size:.88rem;max-width:92%}
+.bub b{display:block;font-size:.75rem}
+.b-a b{color:#c4627a}.b-b b{color:#4fb06d}.b-c b{color:#e8a33d}
+.b-b{margin-left:10px}.b-c{margin-left:20px}
+.chaos-phone .bub{animation:jitter 3s ease-in-out infinite}
+.chaos-phone .bub:nth-child(even){animation-delay:-1.2s}
+@keyframes jitter{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(4px) rotate(.8deg)}}
+.b4{right:-12px;bottom:-12px;font-size:1.3rem}
+.mini{color:#fff;border-radius:12px;padding:8px 12px;margin:7px 0;font-weight:800;display:flex;gap:10px;border:3px solid var(--ink)}
+.mini b{min-width:58px;opacity:.85}
+.relax{text-align:center;font-family:'Baloo 2';font-weight:800;font-size:1.3rem;margin-top:10px}
+@media(max-width:760px){.arrow{transform:rotate(90deg);animation:none}.phone{width:min(310px,88vw)}}
+
+/* steps louder */
+.step{border-width:4px;box-shadow:6px 6px 0 var(--ink);transition:transform .15s}
+.step:hover{transform:rotate(0) scale(1.05)}
+.step b{font-size:1.5rem}
+footer{font-weight:800}
+
+/* confetti */
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.confetti span{position:absolute;top:-60px;animation:confall linear forwards}
+@keyframes confall{to{transform:translate(var(--dx),115vh) rotate(720deg)}}
+
+/* app side louder */
+.topbar{border-bottom:4px solid var(--ink)}
+.topbar nav button{border-width:3px}

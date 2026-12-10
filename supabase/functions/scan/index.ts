@@ -34,6 +34,18 @@ const TOOL = {
   },
 };
 
+async function bump(items: number) {
+  try {
+    const url = Deno.env.get('SUPABASE_URL'), k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!url || !k) return;
+    await fetch(`${url}/rest/v1/rpc/bump_counter`, {
+      method: 'POST',
+      headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ s: 1, i: items }),
+    });
+  } catch { /* counter is best-effort */ }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -71,7 +83,9 @@ Deno.serve(async (req) => {
     const tu = data.content?.find((c: { type: string }) => c.type === 'tool_use');
     if (!tu) return json({ error: 'No result' }, 502);
     if (data.stop_reason === 'max_tokens') return json({ error: 'That was a lot! Try a shorter screenshot.' }, 502);
-    return json({ summary: tu.input.summary ?? '', items: Array.isArray(tu.input.items) ? tu.input.items : [] });
+    const items = Array.isArray(tu.input.items) ? tu.input.items : [];
+    await bump(items.length);
+    return json({ summary: tu.input.summary ?? '', items });
   } catch (e) {
     return json({ error: String(e) }, 500);
   }
