@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, runScan } from './supabase'
-import { confetti, downloadIcs, itemsToExtracted, sampleResult, shareToWhatsApp } from './extras'
+import { confetti, downloadIcs, itemsToExtracted, sampleResult, shareToWhatsApp, openWhatsApp } from './extras'
 import type { Child, Item, ScanResult, Extracted } from './supabase'
 
+type FamilyLink = { owner_id: string; member_id: string; owner_email: string; member_email: string }
+type Invite = { id: string; owner_id: string; owner_email: string; invitee_email: string }
 const COLOURS = ['#ff4d6d', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#9b5de5', '#f15bb5']
 const EMOJIS = ['🚀', '🦄', '⚽', '🎨', '🦖', '🐼', '🌈', '🎸', '📚', '🦊']
 const PENDING = 'satchel_pending_scan'
@@ -53,6 +55,7 @@ function Landing() {
       <div className="ticker" aria-hidden><div>{[...TICKER, ...TICKER, ...TICKER].map((t, i) => <span key={i}>{t}</span>)}</div></div>
       <nav className="nav">
         <div className="logo">🎒 Satchel</div>
+        <div className="navlinks"><a href="#how">How it works</a><a href="#features">Features</a><a href="#faq">FAQ</a></div>
         <div>
           <button className="btn ghost" onClick={() => setShowAuth('login')}>Log in</button>
           <button className="btn" onClick={() => setShowAuth('signup')}>Sign up free</button>
@@ -61,6 +64,7 @@ function Landing() {
       <header className="hero">
         <span className="badge b1">99+</span><span className="badge b2">@everyone</span><span className="badge b3">📌 Pinned: SPACE DAY!!</span>
         <div className="free">FREE!<small>no card</small></div>
+        <div className="tagline">The school organiser for the busy parent</div>
         <h1>From <span className="chaos">142 unread</span> school messages to <span className="calm">one calm calendar.</span></h1>
         <p className="sub">Screenshot the class WhatsApp. Satchel finds the <b>party invites</b>, <b>homework</b>, <b>non-uniform days</b> and <b>Space Day</b> and puts them all in one place. 🚀</p>
         <Demo onSignup={() => setShowAuth('signup')} />
@@ -89,10 +93,60 @@ function Landing() {
           </div>
         </div>
       </section>
-      <section className="steps">
-        <div className="step s1"><b>📱 Screenshot it</b><span>The class WhatsApp group at 9pm. We've all been there.</span></div>
-        <div className="step s2"><b>✨ We read it</b><span>Events, tasks and reminders pulled out, per child.</span></div>
-        <div className="step s3"><b>📆 Calendar it</b><span>Colourful calendar for every kid. Export to Google or Apple in one tap.</span></div>
+      <section className="what" id="what">
+        <h2>So… what <span>is</span> Satchel?</h2>
+        <p className="lead">Satchel is a <b>free school organiser for busy parents</b>. Schools, teachers and class WhatsApp groups send a constant stream of dates, deadlines and "please bring…" messages. Satchel <b>reads them for you</b> and turns them into <b>one shared, colour-coded calendar</b>, so nothing gets missed.</p>
+      </section>
+
+      <section className="how" id="how">
+        <h2>How it works</h2>
+        <div className="how-grid">
+          {[
+            ['1', '👧', 'Add your kids', 'Give each child a name, colour and emoji, so you can see at a glance whose event is whose.', '#ff9f1c'],
+            ['2', '📸', 'Screenshot or paste', "Screenshot the class WhatsApp group, or paste in a school email or newsletter. No accounts to connect.", '#ff4d6d'],
+            ['3', '✨', 'Satchel reads it', 'AI finds every event, deadline, payment and "bring this", and works out the real dates ("next Friday" becomes 18 Dec).', '#9b5de5'],
+            ['4', '📅', 'Check and go', 'Look over the list, add it all in one tap, and it lands in your calendar, ready to share, export or WhatsApp.', '#2ec4b6'],
+          ].map(([n, ico, t, d, c]) => (
+            <div className="how-card" key={n} style={{ background: c }}>
+              <span className="num">{n}</span><span className="how-ico">{ico}</span>
+              <b>{t}</b><p>{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="feat" id="features">
+        <h2>Everything in the box</h2>
+        <div className="feat-grid">
+          {[
+            ['🎨', 'One colour per child', 'Every event is colour-coded, so the whole week reads at a glance.'],
+            ['🧠', 'Understands messy messages', 'REMINDER!!!, "this coming Monday", "bakes in by 8:45". It handles the chaos.'],
+            ['📝', 'Events, tasks and reminders', 'Trip forms, £1 for the PTA, homework due and reading records, not just party invites.'],
+            ['🗓️', 'Month and week views', 'Drag an event to another day, or add your own with a tap.'],
+            ['👨‍👩‍👧', 'Share with family', 'Invite a partner or grandparent. You both see and edit the same calendar.'],
+            ['📆', 'Google and Apple Calendar', 'Export everything to the calendar you already use, in one tap.'],
+            ['💬', 'WhatsApp your partner', "Send the week's list to your other half without retyping a thing."],
+            ['🔒', 'Private by design', 'Screenshots are read, then forgotten. Only you and the family you invite can see your calendar.'],
+          ].map(([ico, t, d]) => <div className="feat-card" key={t}><span>{ico}</span><b>{t}</b><p>{d}</p></div>)}
+        </div>
+      </section>
+
+      <section className="faq" id="faq">
+        <h2>Questions parents ask</h2>
+        {[
+          ['Does Satchel connect to my WhatsApp or email?', "No, and it never needs to. You screenshot the chat or paste the email, and Satchel reads just that. Nothing is connected, so nothing is read that you didn't choose to share."],
+          ['How accurate is it?', "Very good, but it's AI, so give the list a quick look before you add it. It flags things that don't add up (like an event after the last day of term), and you can move or delete anything."],
+          ['What happens to my screenshots?', "They're sent to an AI to be read, and Satchel never saves the image. What's kept is the list of events it found, in your account."],
+          ['Can my partner see it too?', 'Yes. Invite them by email from your Account page. Once they accept, you both see and edit the same children and calendar.'],
+          ['Does it cost anything?', "Satchel is free while it's in early access. No card needed."],
+          ['Does it work on my phone?', "Yes. It runs in your phone's browser, so there's nothing to install."],
+        ].map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+      </section>
+
+      <section className="finalcta">
+        <h2>Ready to breathe out? 😌</h2>
+        <p>Try the sample chat above, or sign up and scan your own. It takes about a minute.</p>
+        <button className="btn big" onClick={() => setShowAuth('signup')}>Sign up free 🎒</button>
       </section>
       <footer>Made with 💛 for parents who are one more "Reminder!!!" from a breakdown.</footer>
       {showAuth && <AuthModal mode={showAuth} onClose={() => setShowAuth(null)} />}
@@ -277,6 +331,21 @@ function Dashboard({ session }: { session: Session }) {
   const [children, setChildren] = useState<Child[]>([])
   const [items, setItems] = useState<Item[]>([])
   const [filter, setFilter] = useState<string>('all')
+  const [links, setLinks] = useState<FamilyLink[]>([])
+  const [invites, setInvites] = useState<Invite[]>([])
+  const [famReady, setFamReady] = useState(false)
+  const me = session.user.id
+
+  const loadFamily = useCallback(async () => {
+    const [l, i] = await Promise.all([supabase.from('family_members').select('*'), supabase.from('family_invites').select('*')])
+    setLinks((l.data as FamilyLink[]) ?? []); setInvites((i.data as Invite[]) ?? []); setFamReady(true)
+  }, [])
+  useEffect(() => { loadFamily() }, [loadFamily])
+  const asMember = links.find(l => l.member_id === me)
+  const ownerId = asMember?.owner_id ?? me          // everything new is saved under the family owner
+  const myMembers = links.filter(l => l.owner_id === me)
+  const invitesIn = invites.filter(i => i.owner_id !== me)
+  const invitesOut = invites.filter(i => i.owner_id === me)
 
   const load = useCallback(async () => {
     const [c, i] = await Promise.all([
@@ -288,9 +357,9 @@ function Dashboard({ session }: { session: Session }) {
   useEffect(() => { load() }, [load])
 
   const saveResult = useCallback(async (r: ScanResult, source: 'screenshot' | 'text') => {
-    const { data: scan } = await supabase.from('scans').insert({ source, summary: r.summary }).select().single()
+    const { data: scan } = await supabase.from('scans').insert({ user_id: ownerId, source, summary: r.summary }).select().single()
     const rows = r.items.map(it => ({
-      scan_id: scan?.id, kind: it.kind, title: it.title, description: it.description || null, location: it.location || null,
+      user_id: ownerId, scan_id: scan?.id, kind: it.kind, title: it.title, description: it.description || null, location: it.location || null,
       starts_at: it.starts_at ? new Date(it.starts_at).toISOString() : null,
       ends_at: it.ends_at ? new Date(it.ends_at).toISOString() : null,
       all_day: !!it.all_day || (!!it.starts_at && !hasTime(it.starts_at)),
@@ -298,13 +367,17 @@ function Dashboard({ session }: { session: Session }) {
     }))
     if (rows.length) await supabase.from('items').insert(rows)
     await load()
-  }, [children, load])
+  }, [children, load, ownerId])
 
-  // save a scan made on the landing page before sign-up
+  // save a scan made on the landing page before sign-up (wait until we know whose family it belongs to)
   useEffect(() => {
+    if (!famReady) return
     const p = localStorage.getItem(PENDING)
     if (p) { localStorage.removeItem(PENDING); saveResult(JSON.parse(p), 'screenshot') }
-  }, []) // eslint-disable-line
+  }, [famReady]) // eslint-disable-line
+
+  const acceptInvite = async (inv: Invite) => { await supabase.rpc('accept_invite', { p_invite: inv.id }); await loadFamily(); await load() }
+  const declineInvite = async (inv: Invite) => { await supabase.from('family_invites').delete().eq('id', inv.id); await loadFamily() }
 
   const shown = items.filter(i => filter === 'all' || i.child_id === filter)
   return (
@@ -317,11 +390,19 @@ function Dashboard({ session }: { session: Session }) {
           ))}
         </nav>
       </header>
+      {invitesIn.map(inv => (
+        <div className="invite-banner" key={inv.id}>
+          <span className="ib-ico">👨‍👩‍👧</span>
+          <div><b>{inv.owner_email}</b> invited you to share their Satchel. You'll see and edit the same calendar.</div>
+          <button className="btn" onClick={() => acceptInvite(inv)}>Accept</button>
+          <button className="link" onClick={() => declineInvite(inv)}>Not now</button>
+        </div>
+      ))}
       <main className={tab === 'calendar' ? 'wide' : ''}>
-        {tab === 'calendar' && <CalendarView items={shown} children={children} filter={filter} setFilter={setFilter} reload={load} />}
+        {tab === 'calendar' && <CalendarView items={shown} children={children} filter={filter} setFilter={setFilter} reload={load} ownerId={ownerId} />}
         {tab === 'scan' && <ScanView children={children} onSave={async (r, s) => { await saveResult(r, s); setTab('calendar') }} />}
-        {tab === 'children' && <ChildrenView children={children} reload={load} userId={session.user.id} />}
-        {tab === 'account' && <AccountView session={session} children={children} items={items} />}
+        {tab === 'children' && <ChildrenView children={children} reload={load} userId={ownerId} />}
+        {tab === 'account' && <AccountView session={session} children={children} items={items} asMember={asMember} myMembers={myMembers} invitesOut={invitesOut} reloadFamily={loadFamily} reload={load} />}
       </main>
     </div>
   )
@@ -334,7 +415,7 @@ const mondayOf = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
 
-function CalendarView({ items, children, filter, setFilter, reload }: { items: Item[]; children: Child[]; filter: string; setFilter: (s: string) => void; reload: () => void }) {
+function CalendarView({ items, children, filter, setFilter, reload, ownerId }: { items: Item[]; children: Child[]; filter: string; setFilter: (s: string) => void; reload: () => void; ownerId: string }) {
   const [view, setView] = useState<'month' | 'week'>('month')
   const [cursor, setCursor] = useState(startOfToday)
   const [selected, setSelected] = useState(startOfToday)
@@ -438,7 +519,7 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
         <aside className="daypanel card">
           <h3>{sameDay(selected, today) ? 'Today' : selected.toLocaleDateString('en-GB', { weekday: 'long' })} <small>{selected.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</small></h3>
           {adding
-            ? <AddForm day={selected} children={children} reload={reload} onClose={() => setAdding(false)} />
+            ? <AddForm day={selected} children={children} ownerId={ownerId} reload={reload} onClose={() => setAdding(false)} />
             : <button className="btn big addbtn" onClick={() => setAdding(true)}>＋ Add to this day</button>}
           <ul className="agenda">
             {dayItems.map(i => <Row key={i.id} i={i} c={kid(i)} toggle={toggle} del={del} />)}
@@ -451,7 +532,7 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
   )
 }
 
-function AddForm({ day, children, reload, onClose }: { day: Date; children: Child[]; reload: () => void; onClose: () => void }) {
+function AddForm({ day, children, ownerId, reload, onClose }: { day: Date; children: Child[]; ownerId: string; reload: () => void; onClose: () => void }) {
   const [title, setTitle] = useState(''); const [kind, setKind] = useState<'event' | 'task' | 'reminder'>('event')
   const [childId, setChildId] = useState(''); const [time, setTime] = useState(''); const [busy, setBusy] = useState(false)
   const submit = async (e: React.FormEvent) => {
@@ -459,7 +540,7 @@ function AddForm({ day, children, reload, onClose }: { day: Date; children: Chil
     setBusy(true)
     const [h, m] = time ? time.split(':').map(Number) : [0, 0]
     const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m)
-    await supabase.from('items').insert({ title: title.trim(), kind, child_id: childId || null, starts_at: start.toISOString(), all_day: !time })
+    await supabase.from('items').insert({ user_id: ownerId, title: title.trim(), kind, child_id: childId || null, starts_at: start.toISOString(), all_day: !time })
     setTitle(''); setTime(''); setBusy(false); reload()
   }
   return (
@@ -539,7 +620,7 @@ function ChildrenView({ children, reload, userId }: { children: Child[]; reload:
   )
 }
 
-function AccountView({ session, children, items }: { session: Session; children: Child[]; items: Item[] }) {
+function AccountView({ session, children, items, asMember, myMembers, invitesOut, reloadFamily, reload }: { session: Session; children: Child[]; items: Item[]; asMember?: FamilyLink; myMembers: FamilyLink[]; invitesOut: Invite[]; reloadFamily: () => void; reload: () => void }) {
   const email = session.user.email ?? 'you'
   const since = session.user.created_at ? new Date(session.user.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : null
   const done = items.filter(i => i.done).length
@@ -563,11 +644,59 @@ function AccountView({ session, children, items }: { session: Session; children:
         <h3>Your children</h3>
         <div className="kidrow">{children.length ? children.map(c => <span key={c.id} className="kidchip" style={{ background: c.colour }}>{c.emoji} {c.name}</span>) : <small>None yet. Add some in the Kids tab.</small>}</div>
       </div>
+      <FamilyCard session={session} asMember={asMember} myMembers={myMembers} invitesOut={invitesOut} reloadFamily={reloadFamily} reload={reload} />
       <div className="card">
         <h3>Take it with you</h3>
         <div className="actions"><button className="btn alt" disabled={!items.some(i => i.starts_at)} onClick={() => downloadIcs(itemsToExtracted(items))}>📆 Export everything to Google / Apple Calendar</button></div>
       </div>
       <button className="btn big logout" onClick={() => supabase.auth.signOut()}>👋 Log out</button>
+    </div>
+  )
+}
+
+function FamilyCard({ session, asMember, myMembers, invitesOut, reloadFamily, reload }: { session: Session; asMember?: FamilyLink; myMembers: FamilyLink[]; invitesOut: Invite[]; reloadFamily: () => void; reload: () => void }) {
+  const [email, setEmail] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const myEmail = session.user.email ?? ''
+  const me = session.user.id
+  const inviteText = (em: string) => `✨ I've added you to our family Satchel: school events, homework and deadlines in one shared calendar. Sign up with ${em} at ${window.location.origin} and tap Accept.`
+
+  const invite = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const em = email.trim().toLowerCase()
+    if (!em) return
+    if (em === myEmail.toLowerCase()) { setMsg("That's your own email 😄"); return }
+    setBusy(true); setMsg('')
+    const { error } = await supabase.from('family_invites').insert({ owner_id: me, owner_email: myEmail, invitee_email: em })
+    if (error) setMsg(error.code === '23505' ? 'You already invited them.' : error.message)
+    else { setEmail(''); setMsg('Invite saved ✅ Now send them a message below.') }
+    setBusy(false); reloadFamily()
+  }
+  const removeMember = async (m: FamilyLink) => { await supabase.from('family_members').delete().eq('owner_id', m.owner_id).eq('member_id', m.member_id); reloadFamily() }
+  const cancelInvite = async (i: Invite) => { await supabase.from('family_invites').delete().eq('id', i.id); reloadFamily() }
+  const leave = async () => { if (confirm('Leave this family? You will stop seeing their calendar.')) { await supabase.from('family_members').delete().eq('member_id', me); await reloadFamily(); reload() } }
+
+  if (asMember) return (
+    <div className="card family">
+      <h3>👨‍👩‍👧 Family sharing</h3>
+      <p>You're sharing <b>{asMember.owner_email}</b>'s Satchel. You both see and edit the same children and calendar.</p>
+      <button className="btn alt sm" onClick={leave}>Leave this family</button>
+    </div>
+  )
+  return (
+    <div className="card family">
+      <h3>👨‍👩‍👧 Family sharing</h3>
+      <p>Invite your partner, a grandparent or a childminder. Once they accept, you both see and edit the same calendar.</p>
+      <ul className="agenda">
+        {myMembers.map(m => <li key={m.member_id}><span className="ico">✅</span><div><b>{m.member_email}</b><small>Sharing your calendar</small></div><button className="link" onClick={() => removeMember(m)}>Remove</button></li>)}
+        {invitesOut.map(i => <li key={i.id} className="pending"><span className="ico">⏳</span><div><b>{i.invitee_email}</b><small>Waiting for them to sign up and accept</small></div>
+          <button className="link" onClick={() => openWhatsApp(inviteText(i.invitee_email))}>💬 Send</button><button className="link" onClick={() => cancelInvite(i)}>Cancel</button></li>)}
+      </ul>
+      <form className="invite-form" onSubmit={invite}>
+        <input type="email" placeholder="their@email.com" value={email} onChange={e => setEmail(e.target.value)} required />
+        <button className="btn" disabled={busy}>Invite</button>
+      </form>
+      {msg && <p className="err" style={{ color: 'inherit' }}>{msg}</p>}
+      <small>They need to sign up (or log in) with that exact email address.</small>
     </div>
   )
 }

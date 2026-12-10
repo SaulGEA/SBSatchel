@@ -133,3 +133,11 @@ export function sampleResult() {
     items: SAMPLE.map(i => ({ ...i, starts_at: shift(i.starts_at), ends_at: shift(i.ends_at) })),
   }
 }
+
+/* Generic WhatsApp send: `text` is what goes in the link (BMP emoji only), `copy` is the richer clipboard copy. */
+export async function openWhatsApp(text: string, copy = text) {
+  try { await navigator.clipboard?.writeText(copy) } catch { /* optional */ }
+  const q = encodeURIComponent(text)
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) window.location.href = `whatsapp://send?text=${q}`
+  else window.open(`https://api.whatsapp.com/send?text=${q}`, '_blank', 'noopener')
+}
