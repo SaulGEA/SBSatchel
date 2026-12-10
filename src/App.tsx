@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import QRCode from 'qrcode'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, runScan } from './supabase'
 import { confetti, downloadIcs, itemsToExtracted, sampleResult, whatsappLink } from './extras'
@@ -28,15 +29,33 @@ export default function App() {
 /* ---------------- Landing ---------------- */
 const TICKER = ['📢 REMINDER!!!', '👕 Is it non-uniform tomorrow??', '💷 £1 for the PTA pls', '🚀 SPACE DAY!', '🎈 RSVP by Friday!!', '📚 Homework due Wednesday', '🥜 NO NUTS PLEASE', '🧁 Bakes in by 8:45', '📝 Trip form + £14', '🎄 Jumper day?? Which day??']
 
+function QrPanel() {
+  const [src, setSrc] = useState('')
+  const url = window.location.origin
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#241b4b', light: '#ffffff' } }).then(setSrc) }, [url])
+  if (!src) return null
+  return (
+    <div className="qr">
+      <b>📱 Scan to try it on your phone!</b>
+      <img src={src} alt={`QR code for ${url}`} />
+      <small>{url.replace(/^https?:\/\//, '')}</small>
+    </div>
+  )
+}
+
 function Landing() {
   const [showAuth, setShowAuth] = useState<null | 'signup' | 'login'>(null)
+  const [big, setBig] = useState(() => new URLSearchParams(location.search).has('big') || localStorage.getItem('satchel_big') === '1')
+  const toggleBig = () => setBig(b => { localStorage.setItem('satchel_big', b ? '0' : '1'); return !b })
   return (
-    <div className="landing">
+    <div className={`landing ${big ? 'bigscreen' : ''}`}>
+      {big && <QrPanel />}
       <FloatingStuff />
       <div className="ticker" aria-hidden><div>{[...TICKER, ...TICKER, ...TICKER].map((t, i) => <span key={i}>{t}</span>)}</div></div>
       <nav className="nav">
         <div className="logo">🎒 Satchel</div>
         <div>
+          <button className="btn ghost" onClick={toggleBig} title="Presentation mode: bigger text and a QR code">📺 {big ? 'Exit big screen' : 'Big screen'}</button>
           <button className="btn ghost" onClick={() => setShowAuth('login')}>Log in</button>
           <button className="btn" onClick={() => setShowAuth('signup')}>Sign up free</button>
         </div>
@@ -159,6 +178,8 @@ function Demo({ onSignup }: { onSignup: () => void }) {
   const [result, setResult] = useState<ScanResult | null>(null)
   const [drag, setDrag] = useState(false)
   const inp = useRef<HTMLInputElement>(null)
+  const resultRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (result) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [result])
 
   const go = async () => {
     setBusy('ai'); setErr('')
@@ -173,7 +194,7 @@ function Demo({ onSignup }: { onSignup: () => void }) {
   const save = () => { if (result) localStorage.setItem(PENDING, JSON.stringify(result)); onSignup() }
 
   if (result) return (
-    <div className="card demo wide">
+    <div className="card demo wide" ref={resultRef}>
       <div className="found"><span className="count">{result.items.length}</span><div><h3>things untangled! 🎉</h3><p>{result.summary}</p></div></div>
       <ResultList result={result} />
       <ResultActions items={result.items} />
