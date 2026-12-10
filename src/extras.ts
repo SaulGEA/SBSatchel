@@ -56,18 +56,25 @@ export function downloadIcs(items: Extracted[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function whatsappText(items: Extracted[]) {
+/* WhatsApp's share page mangles 4-byte emoji (surrogate pairs) in the URL but keeps BMP symbols,
+   so the link version only uses those; the clipboard copy keeps the full emoji. */
+const safeIcon = { event: '⭐', task: '✅', reminder: '⏰' }
+const stripAstral = (s: string) => s.replace(/[\u{10000}-\u{10FFFF}]/gu, '').replace(/\s{2,}/g, ' ').trim()
+
+export function whatsappText(items: Extracted[], safe = false) {
   const day = (s?: string) => { const p = parse(s); return p ? p.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (p.allDay ? '' : ' ' + p.d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : 'TBC' }
   const sorted = [...items].sort((a, b) => (parse(a.starts_at)?.d.getTime() ?? Infinity) - (parse(b.starts_at)?.d.getTime() ?? Infinity))
-  const lines = sorted.map(i => `${icon[i.kind]} ${day(i.starts_at)} – ${i.title}${i.location ? ` (${i.location})` : ''}`)
-  return `🎒 School stuff, sorted by Satchel:\n\n${lines.join('\n')}`
+  const lines = sorted.map(i => {
+    const title = safe ? stripAstral(i.title) : i.title
+    const loc = i.location ? ` (${safe ? stripAstral(i.location) : i.location})` : ''
+    return `${(safe ? safeIcon : icon)[i.kind]} ${day(i.starts_at)} – ${title}${loc}`
+  })
+  return `${safe ? '✨' : '🎒'} School stuff, sorted by Satchel:\n\n${lines.join('\n')}`
 }
 
-/* Opens WhatsApp directly (no wa.me redirect, which can mangle emoji). Also copies the text as a fallback. */
 export async function shareToWhatsApp(items: Extracted[]) {
-  const text = whatsappText(items)
-  const q = encodeURIComponent(text)
-  try { await navigator.clipboard?.writeText(text) } catch { /* optional */ }
+  try { await navigator.clipboard?.writeText(whatsappText(items)) } catch { /* optional */ }
+  const q = encodeURIComponent(whatsappText(items, true))
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   if (mobile) window.location.href = `whatsapp://send?text=${q}`
   else window.open(`https://api.whatsapp.com/send?text=${q}`, '_blank', 'noopener')
