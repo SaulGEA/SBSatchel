@@ -26,5 +26,5 @@ export async function runScan(opts: { file?: File | null; text?: string; childre
   const { data, error } = await supabase.functions.invoke('scan', { body })
   if (error) throw new Error(error.message)
   if (data?.error) throw new Error(data.error)
-  return data as ScanResult
+  return { summary: data?.summary ?? '', items: Array.isArray(data?.items) ? data.items : [] }
 }

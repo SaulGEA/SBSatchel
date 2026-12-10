@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: 'claude-sonnet-5-5',
-        max_tokens: 2000,
+        max_tokens: 8000,
         tools: [TOOL],
         tool_choice: { type: 'auto' },
         messages: [{ role: 'user', content }],
@@ -70,7 +70,8 @@ Deno.serve(async (req) => {
     const data = await r.json();
     const tu = data.content?.find((c: { type: string }) => c.type === 'tool_use');
     if (!tu) return json({ error: 'No result' }, 502);
-    return json(tu.input);
+    if (data.stop_reason === 'max_tokens') return json({ error: 'That was a lot! Try a shorter screenshot.' }, 502);
+    return json({ summary: tu.input.summary ?? '', items: Array.isArray(tu.input.items) ? tu.input.items : [] });
   } catch (e) {
     return json({ error: String(e) }, 500);
   }
