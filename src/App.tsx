@@ -367,9 +367,25 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
   const toggle = async (i: Item) => { await supabase.from('items').update({ done: !i.done }).eq('id', i.id); reload() }
   const del = async (i: Item) => { await supabase.from('items').delete().eq('id', i.id); reload() }
   const maxPills = view === 'month' ? 3 : 99
+  const [adding, setAdding] = useState(false)
+  const [dragOver, setDragOver] = useState('')
+  const move = async (id: string, to: Date) => {
+    const it = items.find(i => i.id === id)
+    if (!it?.starts_at) return
+    const old = new Date(it.starts_at)
+    if (sameDay(old, to)) return
+    const ns = new Date(to.getFullYear(), to.getMonth(), to.getDate(), old.getHours(), old.getMinutes())
+    const delta = ns.getTime() - old.getTime()
+    await supabase.from('items').update({
+      starts_at: ns.toISOString(),
+      ends_at: it.ends_at ? new Date(new Date(it.ends_at).getTime() + delta).toISOString() : null,
+    }).eq('id', id)
+    setSelected(to); reload()
+  }
 
   const pill = (it: Item, d: Date) => (
-    <button key={it.id} className={`pill ${it.done ? 'done' : ''}`} style={{ background: col(it) }} title={it.title}
+    <button key={it.id} className={`pill ${it.done ? 'done' : ''}`} style={{ background: col(it) }} title={`${it.title} (drag to another day to reschedule)`}
+      draggable onDragStart={e => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }}
       onClick={e => { e.stopPropagation(); setSelected(d) }}>
       {!it.all_day && <b>{fmtTime(it.starts_at!).replace(/^0/, '')}</b>} {it.title}
     </button>
@@ -406,8 +422,13 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
             const evs = forDay(d)
             const out = view === 'month' && d.getMonth() !== cursor.getMonth()
             return (
-              <div key={d.toISOString()} className={`cell ${out ? 'out' : ''} ${sameDay(d, today) ? 'today' : ''} ${sameDay(d, selected) ? 'sel' : ''} ${d.getDay() % 6 === 0 ? 'wkend' : ''}`} onClick={() => setSelected(d)}>
+              <div key={d.toISOString()} className={`cell ${out ? 'out' : ''} ${sameDay(d, today) ? 'today' : ''} ${sameDay(d, selected) ? 'sel' : ''} ${d.getDay() % 6 === 0 ? 'wkend' : ''} ${dragOver === d.toDateString() ? 'dragover' : ''}`}
+                onClick={() => setSelected(d)}
+                onDragOver={e => { e.preventDefault(); if (dragOver !== d.toDateString()) setDragOver(d.toDateString()) }}
+                onDragLeave={() => setDragOver('')}
+                onDrop={e => { e.preventDefault(); setDragOver(''); const id = e.dataTransfer.getData('text/plain'); if (id) move(id, d) }}>
                 <span className="dn">{d.getDate()}</span>
+                <button className="addcell" title="Add something to this day" aria-label="Add to this day" onClick={e => { e.stopPropagation(); setSelected(d); setAdding(true) }}>＋</button>
                 {evs.slice(0, maxPills).map(it => pill(it, d))}
                 {evs.length > maxPills && <button className="more" onClick={e => { e.stopPropagation(); setSelected(d) }}>+{evs.length - maxPills} more</button>}
               </div>
@@ -416,6 +437,9 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
         </div>
         <aside className="daypanel card">
           <h3>{sameDay(selected, today) ? 'Today' : selected.toLocaleDateString('en-GB', { weekday: 'long' })} <small>{selected.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</small></h3>
+          {adding
+            ? <AddForm day={selected} children={children} reload={reload} onClose={() => setAdding(false)} />
+            : <button className="btn big addbtn" onClick={() => setAdding(true)}>＋ Add to this day</button>}
           <ul className="agenda">
             {dayItems.map(i => <Row key={i.id} i={i} c={kid(i)} toggle={toggle} del={del} />)}
             {!dayItems.length && <li className="empty">Nothing on. Enjoy! 🎈</li>}
@@ -424,6 +448,35 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
         </aside>
       </div>
     </div>
+  )
+}
+
+function AddForm({ day, children, reload, onClose }: { day: Date; children: Child[]; reload: () => void; onClose: () => void }) {
+  const [title, setTitle] = useState(''); const [kind, setKind] = useState<'event' | 'task' | 'reminder'>('event')
+  const [childId, setChildId] = useState(''); const [time, setTime] = useState(''); const [busy, setBusy] = useState(false)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!title.trim()) return
+    setBusy(true)
+    const [h, m] = time ? time.split(':').map(Number) : [0, 0]
+    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m)
+    await supabase.from('items').insert({ title: title.trim(), kind, child_id: childId || null, starts_at: start.toISOString(), all_day: !time })
+    setTitle(''); setTime(''); setBusy(false); reload()
+  }
+  return (
+    <form className="addform" onSubmit={submit}>
+      <input autoFocus placeholder="What's happening? e.g. Swimming gala" value={title} onChange={e => setTitle(e.target.value)} />
+      <div className="seg kinds">
+        {(['event', 'task', 'reminder'] as const).map(k => <button type="button" key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{kindIcon[k]} {k}</button>)}
+      </div>
+      <div className="row2">
+        <select value={childId} onChange={e => setChildId(e.target.value)}><option value="">Everyone</option>{children.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}</select>
+        <input type="time" value={time} onChange={e => setTime(e.target.value)} title="Leave empty for all day" />
+      </div>
+      <div className="row2">
+        <button className="btn big" disabled={busy || !title.trim()}>{busy ? 'Adding…' : 'Add it ✅'}</button>
+        <button type="button" className="link" onClick={onClose}>Done</button>
+      </div>
+    </form>
   )
 }
 

@@ -276,3 +276,21 @@ main.wide{max-width:1380px}
 .daypanel .sub-h{margin-top:18px;font-size:1.1rem}
 @media(max-width:1000px){.cal-layout{grid-template-columns:1fr}.daypanel{position:static;max-height:none}}
 @media(max-width:700px){.cal .cell{min-height:64px;padding:3px}.cal .pill{font-size:0;height:8px;padding:0;border-radius:99px;display:block}.cal .pill b{display:none}.cal .more{font-size:.65rem}.cal .grid.week .cell{min-height:80px}.monthbar h2{font-size:1.4rem}}
+
+/* ===== ADD + DRAG ===== */
+.cal .cell{position:relative}
+.cal .addcell{position:absolute;right:5px;top:5px;width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);background:var(--yellow);font-weight:800;line-height:1;cursor:pointer;opacity:0;transform:scale(.7);transition:.12s;padding:0}
+.cal .cell:hover .addcell{opacity:1;transform:none}
+.cal .addcell:hover{background:var(--pink);color:#fff}
+.cal .cell.dragover{background:#e6f9f6;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal);transform:scale(1.02)}
+.cal .pill[draggable=true]{cursor:grab}.cal .pill:active{cursor:grabbing}
+.addbtn{margin:0 0 12px;background:var(--teal);font-size:1.1rem;padding:12px}
+.addform{background:#f3e8ff;border:3px solid var(--ink);border-radius:18px;padding:12px;margin-bottom:12px}
+.addform input,.addform select{margin:0 0 8px;border:3px solid #d8d2ee;font-weight:600}
+.addform select{width:100%;font:inherit;padding:11px;border-radius:14px;background:#fff}
+.addform .seg{margin-bottom:8px;width:100%}.addform .seg button{flex:1;padding:6px 4px;text-transform:capitalize}
+.addform .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.addform .btn.big{margin:0;font-size:1rem;padding:11px}
+@media(max-width:700px){.cal .addcell{opacity:1;transform:none;width:22px;height:22px;font-size:.8rem}}
+.addform .seg button{font-size:.82rem;white-space:nowrap;padding:6px 2px}
+.addform .row2:last-child{grid-template-columns:2fr 1fr}
