@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, runScan } from './supabase'
-import type { Child, Item, ScanResult } from './supabase'
+import type { Child, Item, ScanResult, Extracted } from './supabase'
 
 const COLOURS = ['#ff4d6d', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#9b5de5', '#f15bb5']
 const EMOJIS = ['🚀', '🦄', '⚽', '🎨', '🦖', '🐼', '🌈', '🎸', '📚', '🦊']
@@ -64,6 +64,38 @@ function FloatingStuff() {
   )
 }
 
+const LOADING_LINES = [
+  ['🏊', 'Wading through 142 unread messages…'],
+  ['📢', 'Decoding "REMINDER!!!" in capital letters…'],
+  ['📅', 'Working out which Monday they actually mean…'],
+  ['💷', 'Hunting down the £1 PTA donation…'],
+  ['🥜', 'Checking for nuts (the allergy kind)…'],
+  ['🎈', 'Counting party invites you forgot to RSVP to…'],
+  ['👕', 'Ironing out non-uniform day…'],
+  ['🚀', 'Preparing Space Day for launch…'],
+  ['🧁', 'Labelling the cake sale allergens…'],
+  ['☕', 'Nearly there. Go put the kettle on.'],
+]
+
+function Loader() {
+  const [t, setT] = useState(0)
+  useEffect(() => { const id = setInterval(() => setT(x => x + 1), 200); return () => clearInterval(id) }, [])
+  const secs = t / 5
+  const pct = 94 * (1 - Math.exp(-secs / 9))
+  const [emoji, line] = LOADING_LINES[Math.floor(secs / 2.2) % LOADING_LINES.length]
+  return (
+    <div className="loader" role="status" aria-live="polite">
+      <div className="loader-emoji" key={emoji}>{emoji}</div>
+      <p className="loader-line" key={line}>{line}</p>
+      <div className="bar"><div className="fill" style={{ width: `${pct}%` }}><span className="rocket">🚀</span></div></div>
+      <small>{Math.round(pct)}% untangled</small>
+    </div>
+  )
+}
+
+const byDate = (a: Extracted, b: Extracted) =>
+  (a.starts_at ? new Date(a.starts_at).getTime() : Infinity) - (b.starts_at ? new Date(b.starts_at).getTime() : Infinity)
+
 function Demo({ onSignup }: { onSignup: () => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [text, setText] = useState('')
@@ -82,11 +114,11 @@ function Demo({ onSignup }: { onSignup: () => void }) {
   const save = () => { if (result) localStorage.setItem(PENDING, JSON.stringify(result)); onSignup() }
 
   if (result) return (
-    <div className="card demo">
-      <h3>🎉 Sorted! {result.summary}</h3>
+    <div className="card demo wide">
+      <div className="found"><span className="count">{result.items.length}</span><div><h3>things untangled! 🎉</h3><p>{result.summary}</p></div></div>
       <ResultList result={result} />
-      <button className="btn big" onClick={save}>Save to my calendar – free</button>
-      <button className="link" onClick={() => { setResult(null); setFile(null); setText('') }}>Scan another</button>
+      <div className="cta"><button className="btn big" onClick={save}>Save to my calendar – free</button>
+      <button className="link" onClick={() => { setResult(null); setFile(null); setText('') }}>Scan another</button></div>
     </div>
   )
   return (
@@ -99,7 +131,7 @@ function Demo({ onSignup }: { onSignup: () => void }) {
       </div>
       <textarea placeholder="…or paste an email / message here" value={text} onChange={e => setText(e.target.value)} rows={3} />
       {err && <p className="err">{err}</p>}
-      <button className="btn big" disabled={busy || (!file && !text.trim())} onClick={go}>{busy ? 'Reading the chaos… 🧐' : 'Untangle it!'}</button>
+      {busy ? <Loader /> : <button className="btn big" disabled={!file && !text.trim()} onClick={go}>Untangle it!</button>}
     </div>
   )
 }
@@ -107,7 +139,7 @@ function Demo({ onSignup }: { onSignup: () => void }) {
 function ResultList({ result, children = [] }: { result: ScanResult; children?: Child[] }) {
   return (
     <ul className="results">
-      {result.items.map((it, i) => {
+      {[...result.items].sort(byDate).map((it, i) => {
         const c = children.find(x => x.name.toLowerCase() === it.child_name?.toLowerCase())
         return (
           <li key={i} style={{ borderColor: c?.colour }}>
@@ -273,12 +305,12 @@ function ScanView({ children, onSave }: { children: Child[]; onSave: (r: ScanRes
     setBusy(false)
   }
   return (
-    <div className="card scanview">
+    <div className={`card scanview ${res ? 'wide' : ''}`}>
       <h2>📸 Scan the chaos</h2>
       <label className="drop"><input type="file" accept="image/*" hidden onChange={e => setFile(e.target.files?.[0] ?? null)} />{file ? <>🖼️ <b>{file.name}</b></> : <>Choose a WhatsApp screenshot</>}</label>
       <textarea rows={5} placeholder="…or paste / forward an email or message here" value={text} onChange={e => setText(e.target.value)} />
       {err && <p className="err">{err}</p>}
-      {!res && <button className="btn big" disabled={busy || (!file && !text.trim())} onClick={go}>{busy ? 'Reading… 🧐' : 'Untangle it!'}</button>}
+      {!res && (busy ? <Loader /> : <button className="btn big" disabled={!file && !text.trim()} onClick={go}>Untangle it!</button>)}
       {res && <><p><b>{res.summary}</b></p><ResultList result={res} children={children} />
         <button className="btn big" onClick={() => onSave(res, file ? 'screenshot' : 'text')}>Add all to calendar ✅</button></>}
     </div>

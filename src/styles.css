@@ -73,3 +73,28 @@ h3{margin:22px 0 6px}
 .swatches button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer;font-size:1.2rem;background:#f1ecff}
 .swatches button.on{border-color:var(--ink);transform:scale(1.15)}
 @media(max-width:600px){.cell{min-height:56px}.pill{font-size:0;padding:3px;height:8px;border-radius:99px}}
+
+/* loader */
+.loader{text-align:center;padding:18px 4px 6px}
+.loader-emoji{font-size:64px;animation:pop .5s ease-out,wiggle 1s ease-in-out infinite .5s;display:inline-block}
+.loader-line{font-family:'Baloo 2';font-weight:800;font-size:1.25rem;margin:6px 0 14px;animation:fadeup .4s ease-out;min-height:2.6em}
+.bar{height:26px;background:#efe9ff;border:3px solid var(--ink);border-radius:99px;overflow:visible;position:relative}
+.fill{height:100%;border-radius:99px;transition:width .3s linear;position:relative;background:repeating-linear-gradient(45deg,var(--pink) 0 14px,var(--orange) 14px 28px,var(--yellow) 28px 42px,var(--teal) 42px 56px);background-size:80px 100%;animation:stripes 1s linear infinite}
+.rocket{position:absolute;right:-14px;top:-17px;font-size:28px;transform:rotate(45deg);animation:bob .4s infinite alternate}
+.loader small{display:block;margin-top:10px;opacity:.7}
+@keyframes stripes{to{background-position:80px 0}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes wiggle{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-6px)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* wide results */
+.demo.wide{width:min(1120px,94vw);max-width:none;position:relative;left:50%;transform:translateX(-50%);animation:fadeup .5s ease-out}
+.scanview.wide{max-width:1000px}
+.found{display:flex;gap:16px;align-items:center}
+.found h3{margin:0}.found p{margin:4px 0 0}
+.count{font-family:'Baloo 2';font-weight:800;font-size:3.4rem;line-height:1;background:var(--teal);color:#fff;border-radius:20px;padding:6px 18px;transform:rotate(-4deg);border:3px solid var(--ink)}
+.wide .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 12px}
+.wide .results li{margin:0;align-items:flex-start}
+.cta{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cta .btn.big{flex:1;min-width:240px}
+@media(max-width:600px){.found{flex-direction:column;text-align:center}}
