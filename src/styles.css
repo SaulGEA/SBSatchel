@@ -199,3 +199,44 @@ footer{font-weight:800}
 .qr small{display:block;margin-top:6px;font-weight:800;opacity:.8;font-size:.78rem;word-break:break-all}
 @keyframes qrbob{to{transform:rotate(-2deg) translateY(-5px)}}
 @media(max-width:700px){.qr{display:none}}
+
+/* ===== AUTH MODAL ===== */
+.auth{position:relative;text-align:center;animation:pop .35s ease-out}
+.auth .x{position:absolute;right:12px;top:10px;background:none;border:0;font-size:1.3rem;cursor:pointer;color:var(--ink);opacity:.5}
+.auth-hero span{display:inline-block;font-size:3.4rem;animation:wiggle 1.6s ease-in-out infinite}
+.auth h2{font-size:2rem}
+.auth-sub{margin:4px 0 14px;opacity:.75}
+.auth label{display:block;text-align:left;font-weight:800;font-size:.85rem;margin-top:8px}
+.auth label input{margin-top:4px;border:3px solid #d8d2ee;font-weight:600}
+.modal{backdrop-filter:blur(3px)}
+
+/* ===== SIGNED-IN APP ===== */
+body{background:#fff8e7;background-image:radial-gradient(#ffe9a8 2px,transparent 2px);background-size:26px 26px}
+.topbar{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,var(--yellow),#ffb86b)}
+.topbar nav{justify-content:flex-end}
+.topbar nav button{box-shadow:0 3px 0 var(--ink);transition:transform .1s}
+.topbar nav button:hover{transform:translateY(-2px)}
+.topbar nav button.on{background:var(--pink);color:#fff;transform:rotate(-1.5deg)}
+.welcome{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:6px 6px 0 var(--ink);padding:16px 22px;margin-bottom:16px}
+.welcome h2{font-size:1.9rem}.welcome p{margin:2px 0 0;font-size:1.05rem}.welcome b{color:var(--yellow);font-size:1.2em}
+.welcome-ico{font-size:3.4rem;animation:wiggle 2s ease-in-out infinite}
+.grid .cell{border-width:3px}
+.monthbar h2{font-size:1.8rem}
+.agenda li{border-width:3px;border-left-width:10px}
+.chip{border-width:3px;box-shadow:0 3px 0 var(--ink)}
+
+/* ===== ACCOUNT ===== */
+.account{max-width:720px;margin:0 auto;display:grid;gap:16px}
+.profile{display:flex;gap:18px;align-items:center}
+.avatar{width:84px;height:84px;border-radius:50%;background:var(--pink);color:#fff;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);display:grid;place-items:center;font-family:'Baloo 2';font-weight:800;font-size:2.6rem;flex:none;transform:rotate(-6deg)}
+.profile h2{font-size:1.9rem}.email{margin:2px 0;font-weight:800;word-break:break-all}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{color:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink);padding:14px;text-align:center;display:flex;flex-direction:column;transition:transform .15s}
+.tile:nth-child(odd){transform:rotate(-1.5deg)}.tile:nth-child(even){transform:rotate(1.5deg)}
+.tile:hover{transform:rotate(0) scale(1.05)}
+.tile span{font-size:1.8rem}.tile b{font-family:'Baloo 2';font-size:2.6rem;line-height:1}.tile small{font-weight:800;opacity:.95}
+.account h3{margin:0 0 10px}
+.kidrow{display:flex;gap:8px;flex-wrap:wrap}
+.kidchip{color:#fff;font-weight:800;border:3px solid var(--ink);border-radius:99px;padding:6px 16px}
+.logout{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--ink);margin-top:4px}
+@media(max-width:600px){.profile{flex-direction:column;text-align:center}.welcome h2{font-size:1.5rem}.welcome-ico{display:none}}

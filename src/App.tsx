@@ -45,8 +45,7 @@ function QrPanel() {
 
 function Landing() {
   const [showAuth, setShowAuth] = useState<null | 'signup' | 'login'>(null)
-  const [big, setBig] = useState(() => new URLSearchParams(location.search).has('big') || localStorage.getItem('satchel_big') === '1')
-  const toggleBig = () => setBig(b => { localStorage.setItem('satchel_big', b ? '0' : '1'); return !b })
+  const big = new URLSearchParams(location.search).has('big') // presentation mode: open /?big
   return (
     <div className={`landing ${big ? 'bigscreen' : ''}`}>
       {big && <QrPanel />}
@@ -55,7 +54,6 @@ function Landing() {
       <nav className="nav">
         <div className="logo">🎒 Satchel</div>
         <div>
-          <button className="btn ghost" onClick={toggleBig} title="Presentation mode: bigger text and a QR code">📺 {big ? 'Exit big screen' : 'Big screen'}</button>
           <button className="btn ghost" onClick={() => setShowAuth('login')}>Log in</button>
           <button className="btn" onClick={() => setShowAuth('signup')}>Sign up free</button>
         </div>
@@ -256,12 +254,15 @@ function AuthModal({ mode: initial, onClose }: { mode: 'signup' | 'login'; onClo
   }
   return (
     <div className="modal" onClick={onClose}>
-      <form className="card" onClick={e => e.stopPropagation()} onSubmit={submit}>
-        <h2>{mode === 'signup' ? 'Join Satchel 🎒' : 'Welcome back 👋'}</h2>
-        <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus />
-        <input type="password" placeholder="Password (6+ chars)" value={pw} onChange={e => setPw(e.target.value)} required minLength={6} />
+      <form className="card auth" onClick={e => e.stopPropagation()} onSubmit={submit}>
+        <button type="button" className="x" onClick={onClose} aria-label="Close">✕</button>
+        <div className="auth-hero"><span>{mode === 'signup' ? '🚀' : '👋'}</span></div>
+        <h2>{mode === 'signup' ? 'Join Satchel' : 'Welcome back!'}</h2>
+        <p className="auth-sub">{mode === 'signup' ? 'One calm calendar for the whole school run. Free.' : 'Your calendar missed you. So did the PTA.'}</p>
+        <label>Email<input type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required autoFocus /></label>
+        <label>Password<input type="password" placeholder="6+ characters" value={pw} onChange={e => setPw(e.target.value)} required minLength={6} /></label>
         {msg && <p className="err">{msg}</p>}
-        <button className="btn big" disabled={busy}>{mode === 'signup' ? 'Create account' : 'Log in'}</button>
+        <button className="btn big" disabled={busy}>{busy ? 'One sec… ⏳' : mode === 'signup' ? 'Create my account 🎉' : 'Log in'}</button>
         <button type="button" className="link" onClick={() => setMode(mode === 'signup' ? 'login' : 'signup')}>
           {mode === 'signup' ? 'Already have an account? Log in' : 'New here? Sign up'}
         </button>
@@ -272,7 +273,7 @@ function AuthModal({ mode: initial, onClose }: { mode: 'signup' | 'login'; onClo
 
 /* ---------------- Dashboard ---------------- */
 function Dashboard({ session }: { session: Session }) {
-  const [tab, setTab] = useState<'calendar' | 'scan' | 'children'>('calendar')
+  const [tab, setTab] = useState<'calendar' | 'scan' | 'children' | 'account'>('calendar')
   const [children, setChildren] = useState<Child[]>([])
   const [items, setItems] = useState<Item[]>([])
   const [filter, setFilter] = useState<string>('all')
@@ -311,20 +312,22 @@ function Dashboard({ session }: { session: Session }) {
       <header className="topbar">
         <div className="logo">🎒 Satchel</div>
         <nav>
-          {(['calendar', 'scan', 'children'] as const).map(t => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{{ calendar: '📅 Calendar', scan: '📸 Scan', children: '👧 Kids' }[t]}</button>
+          {(['calendar', 'scan', 'children', 'account'] as const).map(t => (
+            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{{ calendar: '📅 Calendar', scan: '📸 Scan', children: '👧 Kids', account: '👤 Account' }[t]}</button>
           ))}
         </nav>
-        <button className="link" onClick={() => supabase.auth.signOut()}>Log out</button>
       </header>
       <main>
         {tab === 'calendar' && <CalendarView items={shown} children={children} filter={filter} setFilter={setFilter} reload={load} />}
         {tab === 'scan' && <ScanView children={children} onSave={async (r, s) => { await saveResult(r, s); setTab('calendar') }} />}
         {tab === 'children' && <ChildrenView children={children} reload={load} userId={session.user.id} />}
+        {tab === 'account' && <AccountView session={session} children={children} items={items} />}
       </main>
     </div>
   )
 }
+
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
 
 function CalendarView({ items, children, filter, setFilter, reload }: { items: Item[]; children: Child[]; filter: string; setFilter: (s: string) => void; reload: () => void }) {
   const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d })
@@ -337,11 +340,16 @@ function CalendarView({ items, children, filter, setFilter, reload }: { items: I
   const now = new Date(); now.setHours(0, 0, 0, 0)
   const upcoming = items.filter(i => i.starts_at && new Date(i.starts_at) >= now && !i.done).slice(0, 12)
   const undated = items.filter(i => !i.starts_at && !i.done)
+  const todo = upcoming.filter(i => i.kind === 'task').length
   const toggle = async (i: Item) => { await supabase.from('items').update({ done: !i.done }).eq('id', i.id); reload() }
   const del = async (i: Item) => { await supabase.from('items').delete().eq('id', i.id); reload() }
 
   return (
     <div className="cal">
+      <div className="welcome">
+        <div><h2>{greeting()} 👋</h2><p>{upcoming.length ? <><b>{upcoming.length}</b> thing{upcoming.length === 1 ? '' : 's'} coming up{todo ? <> · <b>{todo}</b> to do</> : null}</> : 'All clear. Scan a chat to fill the week.'}</p></div>
+        <span className="welcome-ico">🎒</span>
+      </div>
       <div className="filters">
         <button className={filter === 'all' ? 'chip on' : 'chip'} onClick={() => setFilter('all')}>Everyone</button>
         {children.map(c => <button key={c.id} className={filter === c.id ? 'chip on' : 'chip'} style={{ '--c': c.colour } as React.CSSProperties} onClick={() => setFilter(c.id)}>{c.emoji} {c.name}</button>)}
@@ -426,6 +434,39 @@ function ChildrenView({ children, reload, userId }: { children: Child[]; reload:
         <div className="swatches">{EMOJIS.map(e => <button type="button" key={e} className={e === emoji ? 'on' : ''} onClick={() => setEmoji(e)}>{e}</button>)}</div>
         <button className="btn big">Add child</button>
       </form>
+    </div>
+  )
+}
+
+function AccountView({ session, children, items }: { session: Session; children: Child[]; items: Item[] }) {
+  const email = session.user.email ?? 'you'
+  const since = session.user.created_at ? new Date(session.user.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : null
+  const done = items.filter(i => i.done).length
+  const open = items.filter(i => !i.done && i.kind === 'task').length
+  const tiles: [string, number, string, string][] = [
+    ['👧', children.length, children.length === 1 ? 'child' : 'children', '#ff9f1c'],
+    ['📅', items.length, 'things tracked', '#4361ee'],
+    ['📝', open, 'tasks to do', '#ff4d6d'],
+    ['✅', done, 'ticked off', '#2ec4b6'],
+  ]
+  return (
+    <div className="account">
+      <div className="card profile">
+        <div className="avatar">{email[0].toUpperCase()}</div>
+        <div><h2>Your account</h2><p className="email">{email}</p>{since && <small>🎂 Member since {since}</small>}</div>
+      </div>
+      <div className="tiles">
+        {tiles.map(([e, n, l, c]) => <div key={l} className="tile" style={{ background: c }}><span>{e}</span><b>{n}</b><small>{l}</small></div>)}
+      </div>
+      <div className="card">
+        <h3>Your children</h3>
+        <div className="kidrow">{children.length ? children.map(c => <span key={c.id} className="kidchip" style={{ background: c.colour }}>{c.emoji} {c.name}</span>) : <small>None yet. Add some in the Kids tab.</small>}</div>
+      </div>
+      <div className="card">
+        <h3>Take it with you</h3>
+        <div className="actions"><button className="btn alt" disabled={!items.some(i => i.starts_at)} onClick={() => downloadIcs(itemsToExtracted(items))}>📆 Export everything to Google / Apple Calendar</button></div>
+      </div>
+      <button className="btn big logout" onClick={() => supabase.auth.signOut()}>👋 Log out</button>
     </div>
   )
 }
