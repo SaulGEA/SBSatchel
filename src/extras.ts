@@ -56,11 +56,21 @@ export function downloadIcs(items: Extracted[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function whatsappLink(items: Extracted[]) {
+export function whatsappText(items: Extracted[]) {
   const day = (s?: string) => { const p = parse(s); return p ? p.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (p.allDay ? '' : ' ' + p.d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : 'TBC' }
   const sorted = [...items].sort((a, b) => (parse(a.starts_at)?.d.getTime() ?? Infinity) - (parse(b.starts_at)?.d.getTime() ?? Infinity))
   const lines = sorted.map(i => `${icon[i.kind]} ${day(i.starts_at)} – ${i.title}${i.location ? ` (${i.location})` : ''}`)
-  return `https://wa.me/?text=${encodeURIComponent(`🎒 School stuff, sorted by Satchel:\n\n${lines.join('\n')}`)}`
+  return `🎒 School stuff, sorted by Satchel:\n\n${lines.join('\n')}`
+}
+
+/* Opens WhatsApp directly (no wa.me redirect, which can mangle emoji). Also copies the text as a fallback. */
+export async function shareToWhatsApp(items: Extracted[]) {
+  const text = whatsappText(items)
+  const q = encodeURIComponent(text)
+  try { await navigator.clipboard?.writeText(text) } catch { /* optional */ }
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  if (mobile) window.location.href = `whatsapp://send?text=${q}`
+  else window.open(`https://api.whatsapp.com/send?text=${q}`, '_blank', 'noopener')
 }
 
 export function confetti() {

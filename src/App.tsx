@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, runScan } from './supabase'
-import { confetti, downloadIcs, itemsToExtracted, sampleResult, whatsappLink } from './extras'
+import { confetti, downloadIcs, itemsToExtracted, sampleResult, shareToWhatsApp } from './extras'
 import type { Child, Item, ScanResult, Extracted } from './supabase'
 
 const COLOURS = ['#ff4d6d', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#9b5de5', '#f15bb5']
@@ -165,7 +165,7 @@ function ResultActions({ items }: { items: Extracted[] }) {
   return (
     <div className="actions">
       <button className="btn alt" disabled={!dated} onClick={() => downloadIcs(items)}>📆 Add to Google / Apple Calendar</button>
-      <a className="btn alt2" href={whatsappLink(items)} target="_blank" rel="noreferrer">💬 Send to my partner</a>
+      <button className="btn alt2" disabled={!items.length} onClick={() => shareToWhatsApp(items)}>💬 WhatsApp my partner</button>
     </div>
   )
 }
